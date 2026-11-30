@@ -250,3 +250,14 @@ This file is the hand-off record across conversations. The repository code and C
 - **Phase decision:** M10.4 remains ACTIVE / BLOCKED pending target-device preflight and manual evidence. M10.5 remains NOT STARTED. No paid API or cloud TTS was enabled; no forced process termination was added.
 - **Next target-device evidence:** use the run #680 target package, read `README_FIRST.txt`, run its preflight, then exercise Excel open/close, Chrome open/close, Photos/Pictures root, an actual image/PDF file, noisy Hindi/Hinglish open/close commands, and `audio test`. Return `M10_4_preflight.json`, `M10_4_target_device_evidence.json`, and the new diagnostic JSON files for review.
 
+
+
+## M10.4 exact-HEAD CI regression and live-screen requirement — 2026-11-30
+
+- Current `updated` branch HEAD at review: `edc47f3e9e95b030acea43db8bee087b2fad070f`.
+- Exact-HEAD [GitHub Actions run #702](https://github.com/snchat78-svg/Vyom/actions/runs/45127503373) failed only one case-sensitive test assertion: expected `Notepad`, actual normalized target `notepad`; 546 tests passed, 1 failed, 4 warnings, 54 subtests passed. Python syntax, core/voice imports and dependency installation succeeded. The subsequent benchmark, EXE and artifact steps were skipped because pytest failed.
+- The implementation still resolves the foreground target and closes only the observed live HWND; the test should compare the target name case-insensitively while retaining exact observed-window action assertions. Do not change action safety to fix this test.
+- Prior exact-SHA run #680 remains the last recorded green baseline (536 passed, 47 subtests). Run #702 is newer and failed; do not call the current HEAD green.
+- M10.4 is ACTIVE/BLOCKED pending fresh package-matched target-device preflight and reviewed manual acceptance evidence. M10.5 has not started.
+- The user requested persistent screen awareness during explicit screen sharing and natural Hindi voice instructions on the current screen. Recorded this as the M10.6 planned extension in `docs/VYOM_CONTINUOUS_SCREEN_SESSION_SPEC.md`; no M10.6 implementation starts until M10.4 and M10.5 exit gates are met.
+- Next single task: fix the case-only test expectation without relaxing HWND/UI grounding, then run exact-HEAD CI and update the canonical state again.

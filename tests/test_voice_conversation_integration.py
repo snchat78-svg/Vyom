@@ -283,7 +283,8 @@ def test_executor_fast_paths_keep_open_search_on_tool_manager_and_close_on_live_
     # window must use the verified live-HWND capability, never ProcessManager.
     assert [call["intent"] for call in calls] == ["open", "search_file"]
     assert len(close_resolutions) == 1
-    assert close_resolutions[0][0] == "Notepad"
+    # Target-name comparison is case-insensitive; the resolved live HWND/title is authoritative.
+    assert str(close_resolutions[0][0]).casefold() == "notepad"
     assert close_calls == [{
         "action": "close_application",
         "capability": "windows_ui",

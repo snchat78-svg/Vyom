@@ -418,3 +418,15 @@ No system can guarantee correct interpretation of every possible sentence or bad
 - **Phase decision:** M10.4 remains ACTIVE / BLOCKED pending target-device preflight and manual evidence. M10.5 remains NOT STARTED. No paid API or cloud TTS was enabled; no forced process termination was added.
 - **Next target-device evidence:** use the run #680 target package, read `README_FIRST.txt`, run its preflight, then exercise Excel open/close, Chrome open/close, Photos/Pictures root, an actual image/PDF file, noisy Hindi/Hinglish open/close commands, and `audio test`. Return `M10_4_preflight.json`, `M10_4_target_device_evidence.json`, and the new diagnostic JSON files for review.
 
+
+
+## M10.6 planned extension — continuous live screen session (captured 2026-11-30; NOT STARTED)
+
+The user wants Vyom to remain aware of the current desktop while explicitly screen sharing is active: folders, apps, browser pages, dashboards and media-player interfaces should update the live context. The user should be able to ask naturally in Hindi/Roman Hindi/Hinglish what is visible or request a task on the current page; Vyom must ground the target in a fresh observation, act through the existing safe capability pipeline, and verify the new screen state.
+
+- Detailed requirements, architecture, privacy rules, low-resource constraints, acceptance tests and M10.6.1–M10.6.5 slices: [VYOM_CONTINUOUS_SCREEN_SESSION_SPEC.md](VYOM_CONTINUOUS_SCREEN_SESSION_SPEC.md).
+- Reuse the existing ScreenObserver, coherent UIA/WorldState and read-only `analyze_screen`; do not create a duplicate observer.
+- Default OFF; explicit start/pause/stop and visible active indicator; no hidden capture, no persistent recording and no external screenshot upload. Audio recording is a separate permission.
+- UIA remains the low-resource baseline. Optional local vision is opt-in, hardware-gated and loopback-only; no paid/cloud fallback.
+- Stale/changed foreground windows, sensitive surfaces and ambiguous controls must fail closed. All actions still use ActionValidator/risk policy and fresh postcondition verification.
+- **Phase order is unchanged:** M10.4 target-device acceptance → M10.5 files/folders/Office → M10.6 continuous hybrid screen session. This note records a requirement only; M10.6 is NOT STARTED.

@@ -306,3 +306,14 @@ This is the authoritative phase register for continuing work across chats. Read 
 - **Phase decision:** M10.4 remains ACTIVE / BLOCKED pending target-device preflight and manual evidence. M10.5 remains NOT STARTED. No paid API or cloud TTS was enabled; no forced process termination was added.
 - **Next target-device evidence:** use the run #680 target package, read `README_FIRST.txt`, run its preflight, then exercise Excel open/close, Chrome open/close, Photos/Pictures root, an actual image/PDF file, noisy Hindi/Hinglish open/close commands, and `audio test`. Return `M10_4_preflight.json`, `M10_4_target_device_evidence.json`, and the new diagnostic JSON files for review.
 
+
+
+## Current hand-off — 2026-11-30
+
+- Live branch: `updated`; branch HEAD before this hand-off update: `edc47f3e9e95b030acea43db8bee087b2fad070f` ([commit](https://github.com/snchat78-svg/Vyom/commit/edc47f3e9e95b030acea43db8bee087b2fad070f)).
+- Exact-HEAD GitHub Actions run [#702](https://github.com/snchat78-svg/Vyom/actions/runs/45127503373) failed in `tests/test_voice_conversation_integration.py::test_executor_fast_paths_keep_open_search_on_tool_manager_and_close_on_live_hwnd`: 546 passed, 1 failed, 4 warnings and 54 subtests. The single failure compared `Notepad` with `notepad`; syntax/import checks passed. The resolver remains case-insensitive and the close capability uses the live observed HWND/title. Correct only the test's case-sensitive assertion; do not weaken window identity, HWND grounding or process-safety behavior.
+- Previous accepted baseline: [run #680](https://github.com/snchat78-svg/Vyom/actions/runs/45009816529) on `0f702b5d2b6f945cf82d9044daf2ecd46956740f`: 536 passed, 4 warnings, 47 subtests. This is not the current HEAD.
+- **Current phase remains M10.4 ACTIVE/BLOCKED.** The canonical reviewed target-device gate still requires a fresh package-matched preflight plus complete, reviewed manual evidence; the earlier submitted manual report recorded 2 PASS / 7 FAIL. CI-host smoke is not real-device acceptance. M10.5 remains NOT STARTED.
+- Next repository task: correct the case-only test expectation, run the exact focused test and full CI on the new commit, inspect any failures and record the verified result. Do not report phase completion from this fix.
+- New user requirement: continuous local live-screen observation with Hindi/Hinglish screen-grounded voice control. It is recorded as a planned M10.6 extension in `docs/VYOM_CONTINUOUS_SCREEN_SESSION_SPEC.md` and the ordered roadmap. M10.6 is NOT STARTED and cannot bypass M10.4/M10.5.
+- Preserve the no-paid-by-default rule, current local-first settings, single WorldState/ScreenObserver ownership, explicit user control of capture, and action verification. If the target PC is still Windows 8.1 / low-memory, keep UIA-only as its baseline; do not require a large vision model there.
