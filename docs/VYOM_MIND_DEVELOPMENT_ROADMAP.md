@@ -454,3 +454,15 @@ The target-device package now carries `package_manifest.json` generated during t
 - **Phase order is unchanged:** M10.5 files/folders/Office is NOT STARTED until M10.4 exits; M10.6 continuous live-screen session is NOT STARTED until M10.5 exits.
 - Next: use the run #705 package on the actual supported Windows PC and review the returned preflight/diagnostic/manual JSON before selecting the next M10.4 task.
 
+
+
+## M10.4 — Manual evidence now requires a successful launch smoke (2026-12-01)
+
+The target-device manual collector now refuses to prompt for application acceptance until the package manifest matches the executable and the harmless launch/clean-exit smoke has passed. If the smoke is omitted or fails, all ten manual checks are recorded as blocked and the report uses `target_device_blocked_launch_smoke`. This prevents a preflight-only or unlaunchable package from collecting misleading manual PASS entries.
+
+- Implementation commit [`746e4edbf6fbafc504b7075f512748082765dd1d`](https://github.com/snchat78-svg/Vyom/commit/746e4edbf6fbafc504b7075f512748082765dd1d); final tested HEAD `e1021da8cec772c89ea5af10fc447632a84317db`.
+- Exact-SHA [run #708](https://github.com/snchat78-svg/Vyom/actions/runs/46576603098) succeeded: **550 passed, 4 warnings, 54 subtests**, M10.2 15/15 and M10.3 22/22. Syntax/import, clean build, EXE verification, CI-host preflight/smoke and all artifact uploads passed.
+- Target package artifact [15453665692](https://github.com/snchat78-svg/Vyom/actions/runs/46576603098/artifacts/15453665692) was downloaded; nested manifest source SHA/run ID and independently recomputed EXE SHA-256 match. The manifest is an accidental-mixup guard, not a digital signature.
+- **M10.4 remains ACTIVE/BLOCKED:** GitHub-hosted checks do not replace fresh preflight and complete reviewed manual evidence from the supported physical Windows PC. The prior report remains 2 PASS / 7 FAIL with most notes blank.
+- **Strict order:** M10.5 files/folders/Office remains NOT STARTED until M10.4 exits. M10.6 continuous live-screen observation remains NOT STARTED until M10.5 exits.
+- Next: run the run #708 package on the actual supported Windows PC and return its preflight, diagnostic and manual-evidence JSON reports.

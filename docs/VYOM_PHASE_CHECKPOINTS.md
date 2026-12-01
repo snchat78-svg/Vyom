@@ -285,3 +285,13 @@ This file is the hand-off record across conversations. The repository code and C
 - **Gate unchanged:** M10.4 ACTIVE/BLOCKED pending target-device preflight and complete reviewed manual evidence. Earlier report remains 2 PASS / 7 FAIL with most notes blank. M10.5 and M10.6 remain NOT STARTED.
 - Next: run the run #705 package on the actual supported Windows PC; return fresh preflight, diagnostic and manual-evidence JSON for review.
 
+
+
+## M10.4 manual-evidence launch prerequisite — exact-SHA CI passed (2026-12-01)
+
+- Implementation commit [`746e4edbf6fbafc504b7075f512748082765dd1d`](https://github.com/snchat78-svg/Vyom/commit/746e4edbf6fbafc504b7075f512748082765dd1d); final tested HEAD `e1021da8cec772c89ea5af10fc447632a84317db`.
+- Exact-SHA [run #708](https://github.com/snchat78-svg/Vyom/actions/runs/46576603098) SUCCESS: 550 passed, 4 warnings, 54 subtests; M10.2 15/15 synthetic scenarios; M10.3 22/22 synthetic checks; syntax/import, clean build, EXE verification, CI-host smoke and uploads passed.
+- The collector now requires the verified package manifest and successful harmless launch/clean-exit smoke before prompting. Omitted/failed smoke records all ten manual checks as `block`, sets `target_device_blocked_launch_smoke`, and returns a non-zero exit code. The focused regression is included in the full suite.
+- Verified package artifact [15453665692](https://github.com/snchat78-svg/Vyom/actions/runs/46576603098/artifacts/15453665692). Nested manifest source SHA/run ID and recomputed EXE SHA-256 match. This is package binding, not a signature or device acceptance.
+- **Gate unchanged:** M10.4 ACTIVE/BLOCKED pending fresh package-matched preflight and complete reviewed evidence on the actual target PC. Previous manual report remains 2 PASS / 7 FAIL with most notes blank. M10.5 and M10.6 remain NOT STARTED.
+- Next: run the run #708 package on the supported Windows PC and return the preflight, diagnostic and manual-evidence JSON reports.

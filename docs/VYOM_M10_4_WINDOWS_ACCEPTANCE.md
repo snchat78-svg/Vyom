@@ -126,3 +126,13 @@ speech, UI grounding, Office, multi-step actions, or low-memory stability work
 on the target PC; M10.4 remains ACTIVE/BLOCKED until the real-device reports
 are returned and reviewed. A focused regression test checks that the gate is
 present before the interactive prompt.
+
+
+## Exact-SHA verification — manual-evidence launch prerequisite (2026-12-01)
+
+- Implementation commit [`746e4edbf6fbafc504b7075f512748082765dd1d`](https://github.com/snchat78-svg/Vyom/commit/746e4edbf6fbafc504b7075f512748082765dd1d); exact tested HEAD `e1021da8cec772c89ea5af10fc447632a84317db`.
+- Exact-HEAD [GitHub Actions run #708](https://github.com/snchat78-svg/Vyom/actions/runs/46576603098) completed **SUCCESS**: 550 passed, 4 warnings, 54 subtests in 243.82s; M10.2 15/15 synthetic scenarios and M10.3 22/22 synthetic checks. Syntax/import, clean build, EXE verification, CI-host preflight/smoke and all uploads passed.
+- Target package artifact [15453665692](https://github.com/snchat78-svg/Vyom/actions/runs/46576603098/artifacts/15453665692), 51,416,231 bytes, expires 2026-12-31. Its nested manifest records source SHA `e1021da8cec772c89ea5af10fc447632a84317db`, run ID `46576603098`, and EXE SHA-256 `a2a96b70b852dc90172aa898b485e4a5fc6c73d614a83cfb46d7876d25e9fe3a`; the EXE hash was independently recomputed and matched.
+- The collector now blocks all ten manual checks unless both the manifest and harmless launch/clean-exit smoke are verified. Missing/failed smoke produces `target_device_blocked_launch_smoke` and a non-zero exit. The packaged README explains this behavior.
+- **This remains CI/package evidence only.** The user's actual supported Windows PC still needs a fresh matching preflight and complete reviewed manual evidence. M10.4 remains ACTIVE/BLOCKED; M10.5 and M10.6 remain NOT STARTED.
+- Next: use the run #708 package on the target PC and return its preflight, one-click diagnostic and manual-evidence JSON reports.
