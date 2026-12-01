@@ -307,6 +307,21 @@ if ($CollectManualEvidence) {
         }
         $manualEvidenceEnvironment = "target_device_blocked_package_manifest"
         $manualEvidenceCollectedAtUtc = [DateTime]::UtcNow.ToString("o")
+    } elseif (-not $AttemptLaunchSmokeTest -or $launch.status -ne "pass") {
+        if (-not $AttemptLaunchSmokeTest) {
+            Write-Warning "Manual acceptance cannot proceed: run the harmless launch/clean-exit smoke test first."
+            $launchBlockNote = "Blocked because the harmless launch/clean-exit smoke test was not run."
+        } else {
+            Write-Warning "Manual acceptance cannot proceed: the harmless launch/clean-exit smoke test did not pass."
+            $launchBlockNote = "Blocked because the harmless launch/clean-exit smoke test did not pass."
+        }
+        foreach ($item in $manualAcceptance) {
+            $item.status = "block"
+            $item.note = $launchBlockNote
+        }
+        $manualEvidenceEnvironment = "target_device_blocked_launch_smoke"
+        $manualEvidenceCollectedAtUtc = [DateTime]::UtcNow.ToString("o")
+        if ($scriptExitCode -eq 0) { $scriptExitCode = 1 }
     } else {
         $manualEvidenceEnvironment = "target_device_user_entered"
         $manualEvidenceCollectedAtUtc = [DateTime]::UtcNow.ToString("o")

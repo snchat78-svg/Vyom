@@ -88,3 +88,20 @@ def test_m10_4_workflow_generates_package_manifest_from_exact_commit_and_executa
     assert '$workflowRunId = [long]$env:GITHUB_RUN_ID' in workflow
     assert 'exe_sha256 = $exeHash' in workflow
     assert 'package_manifest.json' in workflow
+
+
+
+def test_m10_4_manual_evidence_requires_a_successful_clean_exit_smoke():
+    manual_collection = SCRIPT.split(
+        "if ($CollectManualEvidence) {", 1
+    )[1].split("$manualStatuses =", 1)[0]
+
+    gate = 'elseif (-not $AttemptLaunchSmokeTest -or $launch.status -ne "pass") {'
+    assert gate in manual_collection
+    assert '"target_device_blocked_launch_smoke"' in manual_collection
+    assert '$item.status = "block"' in manual_collection
+    assert "The harmless launch/clean-exit smoke test did not pass." in manual_collection
+    assert "The harmless launch/clean-exit smoke test was not run." in manual_collection
+    assert manual_collection.index(gate) < manual_collection.index(
+        'Write-Host "TARGET-DEVICE ACCEPTANCE'
+    )

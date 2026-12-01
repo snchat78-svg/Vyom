@@ -79,6 +79,12 @@ successfully, run:
 
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\vyom_windows_acceptance.ps1 -ExePath .\Vyom.exe -OutputPath .\M10_4_target_device_evidence.json -AttemptLaunchSmokeTest -CollectManualEvidence -RequirePackageManifest
 
+The collector also enforces the prerequisite: if the harmless launch/clean-exit
+smoke is omitted or does not pass, it records all ten manual checks as block
+and does not ask for manual pass/fail entries. Resolve the startup/exit problem,
+then rerun the complete command above. A preflight-only report is not permission
+to mark application behavior as passed.
+
 Answer each checklist prompt based only on a test you actually performed:
 pass, fail, block, or not_run. Blank or invalid entries remain not_run.
 Notes must be short and non-sensitive. Do not enter passwords, API keys,

@@ -108,3 +108,21 @@ The previously reported device is Windows 8 64-bit with 2 GB RAM. The OS-version
 ## Evidence collector implementation CI (2026-10-25)
 
 Exact-SHA [run 40175621834](https://github.com/snchat78-svg/Vyom/actions/runs/40175621834) passed on `c025c32b9ae0f4e29339e2c26c8e3d0a589e06fd`: 463 tests + 30 subtests, 22/22 M10.3 threshold checks, Windows EXE build/verification, CI-host clean-exit smoke, and artifacts. The first implementation run failed on a PowerShell parsing issue; the follow-up commit corrected it and passed. This remains CI-host evidence only; no target-device acceptance is claimed.
+
+
+
+## M10.4 manual-evidence prerequisite hardening — 2026-12-01
+
+The PowerShell manual collector now requires both a verified package manifest
+and a successful harmless EXE launch/clean-exit smoke test before it prompts
+for any user-entered application checks. If the smoke test is omitted or fails,
+all ten manual checks are recorded as `block`, the report identifies
+`target_device_blocked_launch_smoke`, and the collector does not accept
+manual PASS/FAIL entries. This prevents a preflight-only or unlaunchable package
+from being presented as if interactive acceptance had begun.
+
+This is an evidence-quality gate only. It does not prove that microphone,
+speech, UI grounding, Office, multi-step actions, or low-memory stability work
+on the target PC; M10.4 remains ACTIVE/BLOCKED until the real-device reports
+are returned and reviewed. A focused regression test checks that the gate is
+present before the interactive prompt.
