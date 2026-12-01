@@ -2,7 +2,8 @@ param(
     [string]$ExePath = ".\dist\Vyom.exe",
     [string]$OutputPath = ".\M10_4_windows_preflight.json",
     [switch]$AttemptLaunchSmokeTest,
-    [switch]$CollectManualEvidence
+    [switch]$CollectManualEvidence,
+    [switch]$RequirePackageManifest
 )
 
 # Windows PowerShell 3-compatible, read-only host preflight + optional "exit" smoke test.
@@ -110,6 +111,64 @@ try {
     if ($scriptExitCode -eq 0) { $scriptExitCode = 1 }
 }
 
+
+$packageManifestRequired = ($RequirePackageManifest -or $CollectManualEvidence)
+$packageManifestStatus = "not_required"
+$packageManifestSourceCommit = $null
+$packageManifestRunId = $null
+$packageManifestExpectedHash = $null
+$packageManifestPath = Join-Path (Split-Path -Parent $MyInvocation.MyCommand.Path) "package_manifest.json"
+if (Test-Path -LiteralPath $packageManifestPath -PathType Leaf) {
+    try {
+        $manifest = Get-Content -LiteralPath $packageManifestPath -Raw | ConvertFrom-Json
+        $packageManifestSourceCommit = [string]$manifest.source_commit
+        $packageManifestRunId = [string]$manifest.workflow_run_id
+        $packageManifestExpectedHash = [string]$manifest.exe_sha256
+        $manifestSchemaValid = ([int]$manifest.schema_version -eq 1) -and ([string]$manifest.phase_id -eq "M10.4")
+        $manifestCommitValid = $packageManifestSourceCommit -match '^[0-9a-fA-F]{40}$'
+        $manifestRunValid = $packageManifestRunId -match '^[0-9]{1,20}$'
+        $manifestHashValid = $packageManifestExpectedHash -match '^[0-9a-fA-F]{64}$'
+        $manifestFileValid = ([string]$manifest.exe_file -eq [System.IO.Path]::GetFileName($exeFullPath))
+        $manifestHashMatches = ($null -ne $exeHash) -and ($packageManifestExpectedHash -eq $exeHash)
+        if ($manifestSchemaValid -and $manifestCommitValid -and $manifestRunValid -and $manifestHashValid -and $manifestFileValid -and $manifestHashMatches) {
+            $packageManifestStatus = "verified"
+            $checks.Add([ordered]@{
+                check_id = "package_manifest_match"
+                status = "pass"
+                detail = "The package manifest identifies the source commit and matches the exact executable SHA-256."
+                actual = $packageManifestSourceCommit
+            })
+        } else {
+            $packageManifestStatus = "mismatch"
+            $checks.Add([ordered]@{
+                check_id = "package_manifest_match"
+                status = "fail"
+                detail = "The package manifest is invalid or does not match the executable filename/hash."
+                actual = "manifest_mismatch"
+            })
+            if ($scriptExitCode -eq 0) { $scriptExitCode = 1 }
+        }
+    } catch {
+        $packageManifestStatus = "invalid"
+        $checks.Add([ordered]@{
+            check_id = "package_manifest_match"
+            status = "fail"
+            detail = "The package manifest could not be parsed or validated."
+            actual = $_.Exception.GetType().Name
+        })
+        if ($scriptExitCode -eq 0) { $scriptExitCode = 1 }
+    }
+} elseif ($packageManifestRequired) {
+    $packageManifestStatus = "missing"
+    $checks.Add([ordered]@{
+        check_id = "package_manifest_match"
+        status = "block"
+        detail = "A package manifest is required before launch or manual acceptance."
+        actual = "manifest_missing"
+    })
+    if ($scriptExitCode -eq 0) { $scriptExitCode = 2 }
+}
+
 $launch = [ordered]@{
     status = "not_attempted"
     exit_code = $null
@@ -124,6 +183,8 @@ if ($AttemptLaunchSmokeTest) {
         $launch.status = "skipped_missing_exe"
     } elseif ($exeSize -lt 100000) {
         $launch.status = "skipped_invalid_exe"
+    } elseif ($packageManifestStatus -ne "not_required" -and $packageManifestStatus -ne "verified") {
+        $launch.status = "skipped_package_manifest_unverified"
     } else {
         $process = $null
         try {
@@ -191,6 +252,10 @@ if (-not $os) {
     $overall = "blocked_unsupported_os"
 } elseif (-not $exeExists -or $exeSize -lt 100000) {
     $overall = "blocked_missing_or_invalid_exe"
+} elseif ($packageManifestRequired -and $packageManifestStatus -ne "verified") {
+    $overall = "blocked_package_manifest"
+} elseif ($packageManifestStatus -eq "mismatch" -or $packageManifestStatus -eq "invalid") {
+    $overall = "blocked_package_manifest"
 } elseif ($AttemptLaunchSmokeTest -and $launch.status -ne "pass") {
     $overall = "launch_smoke_failed"
 } elseif ($AttemptLaunchSmokeTest) {
@@ -233,6 +298,14 @@ if ($CollectManualEvidence) {
             $item.note = "Blocked because a valid EXE was not available."
         }
         $manualEvidenceEnvironment = "target_device_blocked_missing_exe"
+        $manualEvidenceCollectedAtUtc = [DateTime]::UtcNow.ToString("o")
+    } elseif ($packageManifestRequired -and $packageManifestStatus -ne "verified") {
+        Write-Warning "Manual acceptance cannot proceed: the package manifest is missing or does not match this executable."
+        foreach ($item in $manualAcceptance) {
+            $item.status = "block"
+            $item.note = "Blocked because the package manifest was not verified against this executable."
+        }
+        $manualEvidenceEnvironment = "target_device_blocked_package_manifest"
         $manualEvidenceCollectedAtUtc = [DateTime]::UtcNow.ToString("o")
     } else {
         $manualEvidenceEnvironment = "target_device_user_entered"
@@ -300,6 +373,15 @@ $report = [ordered]@{
         exists = $exeExists
         size_bytes = $exeSize
         sha256 = $exeHash
+    }
+    package_manifest = [ordered]@{
+        file_name = "package_manifest.json"
+        required = $packageManifestRequired
+        status = $packageManifestStatus
+        source_commit = $packageManifestSourceCommit
+        workflow_run_id = $packageManifestRunId
+        expected_exe_sha256 = $packageManifestExpectedHash
+        actual_exe_sha256 = $exeHash
     }
     launch_smoke_test = $launch
     checks = @($checks.ToArray())

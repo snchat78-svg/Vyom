@@ -22,9 +22,11 @@ The script is compatible with Windows PowerShell 3+ and does not require a Pytho
 
 It writes a JSON report before returning. Exit code 2 means the OS is below the current Python 3.11 support baseline; exit code 1 means host facts, file inspection, or the optional launch smoke check failed. The smoke check sends only the harmless text command "exit"; it does not click controls, type into other applications, record microphone audio, or modify user files.
 
-For an interactive target-device checklist, run the same script on the target Windows computer with `-CollectManualEvidence` added. It prompts for each test and accepts only `pass`, `fail`, `block`, or `not_run`; blank or invalid input stays `not_run`. It refuses to collect manual evidence on GitHub Actions and blocks app testing when the OS is unsupported or the EXE is missing/invalid. User-entered statuses and notes are not independently verified and still require review. Notes are bounded and credential-like patterns are redacted, but do not enter secrets or private content.
+For an interactive target-device checklist, run the packaged script on the target Windows computer with `-CollectManualEvidence -RequirePackageManifest` added. Manual collection requires a verified package manifest even if the switch is omitted. It prompts for each test and accepts only `pass`, `fail`, `block`, or `not_run`; blank or invalid input stays `not_run`. It refuses to collect manual evidence on GitHub Actions and blocks app testing when the OS is unsupported or the EXE is missing/invalid. User-entered statuses and notes are not independently verified and still require review. Notes are bounded and credential-like patterns are redacted, but do not enter secrets or private content.
 
 CI runs the same script on the GitHub Actions host and uploads Vyom_M10_4_CI_Preflight. A green CI-host smoke test proves only that the script and EXE can start and exit on that host.
+
+The target-device package also contains `package_manifest.json`, generated from the exact workflow `GITHUB_SHA` and run ID, with the SHA-256 of the packaged `Vyom.exe`. Run the preflight with `-RequirePackageManifest`; the report records the source commit, run ID and expected/actual EXE hashes. Missing or mismatched metadata blocks the launch check, and manual evidence collection is blocked unless the manifest matches. This prevents accidental mixing of files from different builds; it is not a digital signature, so download the package from the official GitHub Actions run.
 
 
 ## Latest target-device package — available

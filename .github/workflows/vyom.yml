@@ -500,6 +500,38 @@ jobs:
           Copy-Item -LiteralPath "docs/VYOM_M10_4_ONE_CLICK_DIAGNOSTICS.md" -Destination (Join-Path $packageDir "ONE_CLICK_DIAGNOSTICS.md") -Force
           Copy-Item -LiteralPath "docs/VYOM_M10_4_TARGET_DEVICE_PACKAGE_README.txt" -Destination (Join-Path $packageDir "README_FIRST.txt") -Force
 
+          $sourceCommit = [string]$env:GITHUB_SHA
+          $workflowRunId = [long]$env:GITHUB_RUN_ID
+          if ($sourceCommit -notmatch "^[0-9a-fA-F]{40}$" -or $workflowRunId -le 0) {
+              Write-Error "M10.4 package identity is missing or invalid."
+              exit 1
+          }
+          $exePath = Join-Path $packageDir "Vyom.exe"
+          $algorithm = [System.Security.Cryptography.SHA256]::Create()
+          $stream = [System.IO.File]::OpenRead($exePath)
+          try {
+              $exeHash = [BitConverter]::ToString($algorithm.ComputeHash($stream)).Replace("-", "").ToLowerInvariant()
+          } finally {
+              $stream.Dispose()
+              $algorithm.Dispose()
+          }
+          $manifest = [ordered]@{
+              schema_version = 1
+              phase_id = "M10.4"
+              source_commit = $sourceCommit
+              workflow_run_id = $workflowRunId
+              exe_file = "Vyom.exe"
+              exe_sha256 = $exeHash
+          }
+          $manifestJson = ConvertTo-Json -InputObject $manifest -Depth 4
+          $manifestPath = Join-Path $packageDir "package_manifest.json"
+          $utf8NoBom = New-Object System.Text.UTF8Encoding $false
+          [System.IO.File]::WriteAllText($manifestPath, $manifestJson + [Environment]::NewLine, $utf8NoBom)
+          if (!(Test-Path -LiteralPath $manifestPath -PathType Leaf)) {
+              Write-Error "M10.4 package manifest was not created."
+              exit 1
+          }
+
           if (Test-Path -LiteralPath $zipPath) { Remove-Item -LiteralPath $zipPath -Force }
           Compress-Archive -Path (Join-Path $packageDir "*") -DestinationPath $zipPath -Force
 

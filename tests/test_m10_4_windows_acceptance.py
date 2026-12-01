@@ -65,3 +65,25 @@ def test_m10_4_workflow_builds_and_uploads_single_target_device_package():
     assert "-CollectManualEvidence" in package_readme
     assert "not_run" in package_readme
     assert "M10_4_preflight.json" in package_readme
+    assert "package_manifest.json" in package_readme
+    assert "-RequirePackageManifest" in package_readme
+
+
+
+def test_m10_4_package_manifest_is_required_for_manual_acceptance_and_binds_the_exe_hash():
+    assert '[switch]$RequirePackageManifest' in SCRIPT
+    assert '$packageManifestRequired = ($RequirePackageManifest -or $CollectManualEvidence)' in SCRIPT
+    assert 'package_manifest.json' in SCRIPT
+    assert 'check_id = "package_manifest_match"' in SCRIPT
+    assert 'expected_exe_sha256 = $packageManifestExpectedHash' in SCRIPT
+    assert 'actual_exe_sha256 = $exeHash' in SCRIPT
+    assert 'target_device_blocked_package_manifest' in SCRIPT
+    assert 'skipped_package_manifest_unverified' in SCRIPT
+
+
+def test_m10_4_workflow_generates_package_manifest_from_exact_commit_and_executable_hash():
+    workflow = (ROOT / ".github" / "workflows" / "vyom.yml").read_text(encoding="utf-8")
+    assert '$sourceCommit = [string]$env:GITHUB_SHA' in workflow
+    assert '$workflowRunId = [long]$env:GITHUB_RUN_ID' in workflow
+    assert 'exe_sha256 = $exeHash' in workflow
+    assert 'package_manifest.json' in workflow

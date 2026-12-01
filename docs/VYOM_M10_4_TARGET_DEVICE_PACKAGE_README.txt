@@ -6,6 +6,7 @@ This package contains:
 - vyom_windows_acceptance.ps1
 - M10_4_WINDOWS_ACCEPTANCE.md
 - ONE_CLICK_DIAGNOSTICS.md
+- package_manifest.json (source commit, workflow run ID, and exact Vyom.exe SHA-256)
 - this README
 
 No Python installation is required for the EXE or preflight script.
@@ -18,12 +19,15 @@ ZIP viewer.
 STEP 2 — CHECK WINDOWS VERSION AND RUN A HARMLESS PREFLIGHT
 Open Command Prompt in the extracted folder and run:
 
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\vyom_windows_acceptance.ps1 -ExePath .\Vyom.exe -OutputPath .\M10_4_preflight.json -AttemptLaunchSmokeTest
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\vyom_windows_acceptance.ps1 -ExePath .\Vyom.exe -OutputPath .\M10_4_preflight.json -AttemptLaunchSmokeTest -RequirePackageManifest
 
 The script checks OS version, visible RAM, EXE presence/hash/size and, only if
-the OS is supported, sends the harmless "exit" command to the EXE. It does not
-record audio, click other apps, or modify your documents. It creates
-M10_4_preflight.json in this folder.
+the OS is supported, sends the harmless "exit" command to the EXE. With -RequirePackageManifest it also
+checks that package_manifest.json names the source commit and workflow run and
+that its expected SHA-256 matches this exact Vyom.exe. A missing or mismatched
+manifest blocks launch. It does not record audio, click other apps, or modify
+your documents. It creates M10_4_preflight.json in this folder, including the
+source commit and expected/actual executable hashes.
 
 IMPORTANT COMPATIBILITY GATE
 The current EXE uses the Python 3.11 runtime baseline, which supports Windows
@@ -70,7 +74,7 @@ STEP 5 — ONLY IF THE OS IS SUPPORTED, COLLECT THE POWERSHELL ACCEPTANCE REPORT
 After the first report confirms a supported OS and the EXE starts/exits
 successfully, run:
 
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\vyom_windows_acceptance.ps1 -ExePath .\Vyom.exe -OutputPath .\M10_4_target_device_evidence.json -AttemptLaunchSmokeTest -CollectManualEvidence
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\vyom_windows_acceptance.ps1 -ExePath .\Vyom.exe -OutputPath .\M10_4_target_device_evidence.json -AttemptLaunchSmokeTest -CollectManualEvidence -RequirePackageManifest
 
 Answer each checklist prompt based only on a test you actually performed:
 pass, fail, block, or not_run. Blank or invalid entries remain not_run.
