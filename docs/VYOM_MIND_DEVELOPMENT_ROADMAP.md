@@ -430,3 +430,16 @@ The user wants Vyom to remain aware of the current desktop while explicitly scre
 - UIA remains the low-resource baseline. Optional local vision is opt-in, hardware-gated and loopback-only; no paid/cloud fallback.
 - Stale/changed foreground windows, sensitive surfaces and ambiguous controls must fail closed. All actions still use ActionValidator/risk policy and fresh postcondition verification.
 - **Phase order is unchanged:** M10.4 target-device acceptance → M10.5 files/folders/Office → M10.6 continuous hybrid screen session. This note records a requirement only; M10.6 is NOT STARTED.
+
+
+## M10.4 — Package-to-executable identity binding (2026-12-01; CI verified, device gate open)
+
+The target-device package now carries `package_manifest.json` generated during the exact GitHub Actions build. It records schema/phase, source commit SHA, workflow run ID, executable filename and SHA-256. The PowerShell preflight validates the manifest against the executable it is asked to launch, reports expected and actual hashes, blocks launch on missing/mismatched metadata, and requires a verified manifest before manual evidence collection. The package README and acceptance checklist describe the new command and its failure modes.
+
+- Exact implementation SHA: `dc8af07c2c2f82eaf2d58bdb3821ecf62a36ed3a`; exact-SHA [Actions run #704](https://github.com/snchat78-svg/Vyom/actions/runs/46573723337) succeeded.
+- Verification: 549 tests passed, 4 warnings, 54 subtests; M10.2 15/15 synthetic scenarios; M10.3 22/22 synthetic checks; syntax/import, clean build, EXE verification, CI-host smoke and package uploads passed. Two focused M10.4 manifest regression tests are part of the full suite.
+- The downloaded package manifest and recomputed EXE SHA-256 match the exact source SHA/run ID. This guards accidental package mixing but is not a digital signature.
+- **M10.4 remains ACTIVE/BLOCKED:** CI-host evidence cannot replace a fresh package-matched preflight and complete reviewed manual acceptance on the actual supported Windows PC. Previous manual evidence remains 2 PASS / 7 FAIL with most notes blank.
+- **Sequence remains strict:** M10.5 files/folders/Office is NOT STARTED until M10.4 exits. M10.6 continuous live-screen session is NOT STARTED until M10.5 exits. No screen capture implementation is started by this checkpoint.
+- Next: obtain fresh target-device preflight and manual-evidence JSON from the run #704 package; review the actual device results before selecting the next M10.4 defect.
+

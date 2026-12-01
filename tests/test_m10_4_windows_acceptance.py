@@ -79,6 +79,7 @@ def test_m10_4_package_manifest_is_required_for_manual_acceptance_and_binds_the_
     assert 'actual_exe_sha256 = $exeHash' in SCRIPT
     assert 'target_device_blocked_package_manifest' in SCRIPT
     assert 'skipped_package_manifest_unverified' in SCRIPT
+    assert 'if ($scriptExitCode -eq 0) { $scriptExitCode = 3 }' in SCRIPT
 
 
 def test_m10_4_workflow_generates_package_manifest_from_exact_commit_and_executable_hash():

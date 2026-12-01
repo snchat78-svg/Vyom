@@ -166,7 +166,7 @@ if (Test-Path -LiteralPath $packageManifestPath -PathType Leaf) {
         detail = "A package manifest is required before launch or manual acceptance."
         actual = "manifest_missing"
     })
-    if ($scriptExitCode -eq 0) { $scriptExitCode = 2 }
+    if ($scriptExitCode -eq 0) { $scriptExitCode = 3 }
 }
 
 $launch = [ordered]@{

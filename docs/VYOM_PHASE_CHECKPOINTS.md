@@ -261,3 +261,16 @@ This file is the hand-off record across conversations. The repository code and C
 - M10.4 is ACTIVE/BLOCKED pending fresh package-matched target-device preflight and reviewed manual acceptance evidence. M10.5 has not started.
 - The user requested persistent screen awareness during explicit screen sharing and natural Hindi voice instructions on the current screen. Recorded this as the M10.6 planned extension in `docs/VYOM_CONTINUOUS_SCREEN_SESSION_SPEC.md`; no M10.6 implementation starts until M10.4 and M10.5 exit gates are met.
 - Next single task: fix the case-only test expectation without relaxing HWND/UI grounding, then run exact-HEAD CI and update the canonical state again.
+
+
+## M10.4 package-to-executable identity binding — exact-SHA CI passed (2026-12-01)
+
+- Implementation SHA: `dc8af07c2c2f82eaf2d58bdb3821ecf62a36ed3a`; exact-SHA [run #704](https://github.com/snchat78-svg/Vyom/actions/runs/46573723337) completed SUCCESS.
+- Full suite: 549 passed, 4 warnings, 54 subtests passed in 411.43s. M10.2 synthetic benchmark: 15/15 scenarios; M10.3 synthetic threshold gate: 22/22 checks. Syntax/import checks, clean build, EXE build/verification, CI-host preflight, package preparation and all uploads passed.
+- M10.4 package now includes `package_manifest.json` with phase/schema, exact `GITHUB_SHA`, `GITHUB_RUN_ID`, EXE filename and SHA-256. The PowerShell preflight compares the manifest against the executable hash; a missing/mismatched manifest blocks the launch check, and manual evidence collection requires a verified manifest. The preflight JSON records source commit, run ID and expected/actual hashes.
+- Added two focused regression tests to `tests/test_m10_4_windows_acceptance.py` for manifest enforcement and exact workflow metadata generation; both are included in the full passing suite. The package README and acceptance checklist now explain the manifest and exit codes.
+- Downloaded package artifact [15452227159](https://github.com/snchat78-svg/Vyom/actions/runs/46573723337/artifacts/15452227159); inspected the nested package manifest and recomputed the packaged EXE SHA-256. Source SHA, workflow run ID and executable hash all match. Artifact expires 2026-12-31. This is package integrity metadata, not a signature or user-device acceptance.
+- CI-host preflight artifact: 15452227171. EXE artifact: 15452152260. The CI host is not the user's PC.
+- **Phase gate unchanged:** M10.4 ACTIVE/BLOCKED pending a fresh package-matched preflight on the supported target PC and complete reviewed manual evidence. Prior manual report remains 2 PASS / 7 FAIL, most notes blank. M10.5 NOT STARTED; M10.6 NOT STARTED.
+- Next: download the run #704 target package, run its preflight on the actual supported Windows PC with `-RequirePackageManifest`, and return the generated JSON reports for review.
+

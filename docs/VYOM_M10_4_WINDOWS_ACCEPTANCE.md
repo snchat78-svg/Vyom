@@ -2,6 +2,16 @@
 
 **Status:** in progress. GitHub CI has not performed acceptance on the user's physical computer. The PowerShell preflight and CI-host smoke test are evidence helpers, not a substitute for target-device validation.
 
+## Latest exact-SHA package and CI result — 2026-12-01
+
+- Exact implementation SHA: `dc8af07c2c2f82eaf2d58bdb3821ecf62a36ed3a`; exact-HEAD [GitHub Actions run #704](https://github.com/snchat78-svg/Vyom/actions/runs/46573723337) completed **SUCCESS** on branch `updated`.
+- Complete suite: **549 passed, 4 warnings, 54 subtests passed** in 411.43 seconds. Python syntax and core/voice import checks passed. M10.2 report: 15/15 scenarios passed (synthetic adapter conformance only); M10.3 regression gate: 22/22 checks passed (synthetic harness only). Clean build, Windows EXE build/verification, CI-host clean-exit smoke, target-package preparation and all artifact uploads passed.
+- Target-device package: [artifact 15452227159](https://github.com/snchat78-svg/Vyom/actions/runs/46573723337/artifacts/15452227159), 51,413,423 bytes, expires 2026-12-31. CI-host preflight: artifact 15452227171, 2,137 bytes, expires 2026-12-31. EXE: artifact 15452152260, expires 2026-12-08.
+- The downloaded target package was inspected: `package_manifest.json` records source commit `dc8af07c2c2f82eaf2d58bdb3821ecf62a36ed3a`, workflow run ID `46573723337`, and EXE SHA-256 `625bd7a21aea81fa46597771bf07a2a9355465ac6d3b1e96052e564ad1e2af17`. Recomputed SHA-256 of the packaged `Vyom.exe` matched. This verifies the package's internal build binding against accidental file mixing; the manifest is not a digital signature.
+- **Acceptance boundary:** every CI step ran on GitHub-hosted Windows. This is not a preflight or manual acceptance result from the user's PC. M10.4 remains ACTIVE/BLOCKED until a fresh package-matched preflight on the supported target PC and complete manual evidence are reviewed. The earlier report remains 2 PASS / 7 FAIL with most failure notes blank; no failure has been reclassified.
+- M10.5 remains NOT STARTED. M10.6 continuous local screen sharing remains a planned requirement only and NOT STARTED; it cannot bypass M10.4/M10.5.
+- Next target-device step: download the run #704 package, run the `README_FIRST.txt` preflight with `-RequirePackageManifest`, then return the generated preflight, diagnostic and manual-evidence JSON files for review.
+
 ## M10.3 predecessor gate
 
 M10.3 passed on exact commit ec5f4753e6e386cdd50d5cf508de78732939862a in [GitHub Actions run 40077787538](https://github.com/snchat78-svg/Vyom/actions/runs/40077787538): 459 tests + 30 subtests, 22/22 synthetic threshold checks, clean build, Windows EXE verification, and uploads for Vyom_EXE, Vyom_M10_2_Benchmark_Baseline and Vyom_M10_3_Regression_Gate. This is synthetic harness-conformance evidence only; it is not measured product accuracy, safety, or latency.
@@ -20,7 +30,7 @@ The script is compatible with Windows PowerShell 3+ and does not require a Pytho
 
     powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\vyom_windows_acceptance.ps1 -ExePath .\Vyom.exe -OutputPath .\M10_4_preflight.json -AttemptLaunchSmokeTest
 
-It writes a JSON report before returning. Exit code 2 means the OS is below the current Python 3.11 support baseline; exit code 1 means host facts, file inspection, or the optional launch smoke check failed. The smoke check sends only the harmless text command "exit"; it does not click controls, type into other applications, record microphone audio, or modify user files.
+It writes a JSON report before returning. Exit code 2 means the OS is below the current Python 3.11 support baseline; exit code 3 means a required package manifest is missing; exit code 1 means host facts, file inspection, a manifest/hash mismatch, or the optional launch smoke check failed. The smoke check sends only the harmless text command "exit"; it does not click controls, type into other applications, record microphone audio, or modify user files.
 
 For an interactive target-device checklist, run the packaged script on the target Windows computer with `-CollectManualEvidence -RequirePackageManifest` added. Manual collection requires a verified package manifest even if the switch is omitted. It prompts for each test and accepts only `pass`, `fail`, `block`, or `not_run`; blank or invalid input stays `not_run`. It refuses to collect manual evidence on GitHub Actions and blocks app testing when the OS is unsupported or the EXE is missing/invalid. User-entered statuses and notes are not independently verified and still require review. Notes are bounded and credential-like patterns are redacted, but do not enter secrets or private content.
 
@@ -29,7 +39,7 @@ CI runs the same script on the GitHub Actions host and uploads Vyom_M10_4_CI_Pre
 The target-device package also contains `package_manifest.json`, generated from the exact workflow `GITHUB_SHA` and run ID, with the SHA-256 of the packaged `Vyom.exe`. Run the preflight with `-RequirePackageManifest`; the report records the source commit, run ID and expected/actual EXE hashes. Missing or mismatched metadata blocks the launch check, and manual evidence collection is blocked unless the manifest matches. This prevents accidental mixing of files from different builds; it is not a digital signature, so download the package from the official GitHub Actions run.
 
 
-## Latest target-device package — available
+## Historical target-device package — run 40190738625 (superseded)
 
 The combined package was built and uploaded by exact-SHA [GitHub Actions run 40190738625](https://github.com/snchat78-svg/Vyom/actions/runs/40190738625) from code/test commit `50c5a18c75daa2e16f11dd6e455065554996dcfe`. Artifact: `Vyom_M10_4_Target_Device_Package` (ID 12598460548; expires 2026-11-24). Download it from the run page's **Artifacts** section. It includes `Vyom.exe`, `vyom_windows_acceptance.ps1`, this checklist and `README_FIRST.txt`.
 
@@ -68,7 +78,7 @@ Keep each item's status as not_run until it has been performed on the target Win
 | memory_consent_and_opt_out | Check memory consent and opt out using the documented memory CLI. | Consent starts OFF; opt-out blocks memory use; action authority is not granted by memory. | not_run |
 | low_memory_stability | Repeat a small safe task while observing system responsiveness and crashes. | No repeatable hang/crash; note measured RAM use without treating a synthetic threshold as product evidence. | not_run |
 
-## Latest CI-host preflight result
+## Historical CI-host preflight result — run 40078621691
 
 Exact-SHA [run 40078621691](https://github.com/snchat78-svg/Vyom/actions/runs/40078621691) passed on commit 806565b798238853e16f611a742104da46df02d9: 459 tests + 30 subtests, 22/22 M10.3 threshold checks, Windows EXE verification, a clean-exit smoke test, and artifact upload. The preflight JSON reported overall_status=preflight_passed_manual_acceptance_pending. Artifact: Vyom_M10_4_CI_Preflight (ID 12554685802). This confirms the CI host only; the table above remains not_run until actual target-device evidence is supplied.
 

@@ -33,9 +33,12 @@ IMPORTANT COMPATIBILITY GATE
 The current EXE uses the Python 3.11 runtime baseline, which supports Windows
 8.1/version 6.3 and newer. Windows 8.0/version 6.2 is unsupported for this
 build. If the report says blocked_unsupported_os or the command returns exit
-code 2, stop here; do not mark app tests as passed. A separately reviewed
-packaging decision would be needed to support that older OS. Do not install
-Python just to run these checks.
+code 2, stop here; do not mark app tests as passed. Exit code 3 means the
+required package manifest is missing; re-extract all files from the same
+official artifact and repeat the preflight. A manifest/hash mismatch returns
+exit code 1 and also blocks launch. A separately reviewed packaging decision
+would be needed to support Windows 8.0. Do not install Python just to run these
+checks.
 
 STEP 3 — TEST THE ACTUAL AUDIO OUTPUT
 After a supported-device preflight, start Vyom.exe normally. At the main Vyom
