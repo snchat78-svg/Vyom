@@ -443,3 +443,14 @@ The target-device package now carries `package_manifest.json` generated during t
 - **Sequence remains strict:** M10.5 files/folders/Office is NOT STARTED until M10.4 exits. M10.6 continuous live-screen session is NOT STARTED until M10.5 exits. No screen capture implementation is started by this checkpoint.
 - Next: obtain fresh target-device preflight and manual-evidence JSON from the run #704 package; review the actual device results before selecting the next M10.4 defect.
 
+
+
+## M10.4 — Exact package handoff verified (2026-12-01; target-device gate remains open)
+
+- Implementation SHA `959cd69d9a3f61557e2c4201b45690621c17d797`; exact-SHA [GitHub Actions run #705](https://github.com/snchat78-svg/Vyom/actions/runs/46575050541) succeeded.
+- CI: 549 passed, 4 warnings, 54 subtests; M10.2 15/15 synthetic scenarios; M10.3 22/22 synthetic threshold checks; syntax/import checks, clean build, EXE verification, CI-host smoke and artifact upload all passed.
+- The target-device package's manifest was downloaded and checked against the actual packaged EXE SHA-256. It binds the exact source commit and workflow run, but is not a digital signature. Missing required manifest uses exit code 3; unsupported OS remains exit code 2.
+- **M10.4 remains ACTIVE/BLOCKED** until the actual supported Windows PC supplies a fresh package-matched preflight and complete reviewed manual evidence. Previous manual results remain 2 PASS / 7 FAIL with most notes blank.
+- **Phase order is unchanged:** M10.5 files/folders/Office is NOT STARTED until M10.4 exits; M10.6 continuous live-screen session is NOT STARTED until M10.5 exits.
+- Next: use the run #705 package on the actual supported Windows PC and review the returned preflight/diagnostic/manual JSON before selecting the next M10.4 task.
+

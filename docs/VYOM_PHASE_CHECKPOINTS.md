@@ -274,3 +274,14 @@ This file is the hand-off record across conversations. The repository code and C
 - **Phase gate unchanged:** M10.4 ACTIVE/BLOCKED pending a fresh package-matched preflight on the supported target PC and complete reviewed manual evidence. Prior manual report remains 2 PASS / 7 FAIL, most notes blank. M10.5 NOT STARTED; M10.6 NOT STARTED.
 - Next: download the run #704 target package, run its preflight on the actual supported Windows PC with `-RequirePackageManifest`, and return the generated JSON reports for review.
 
+
+
+## M10.4 exact package handoff — exact-SHA CI run #705 passed (2026-12-01)
+
+- Implementation SHA `959cd69d9a3f61557e2c4201b45690621c17d797`; [exact run #705](https://github.com/snchat78-svg/Vyom/actions/runs/46575050541) SUCCESS.
+- Full suite: 549 passed, 4 warnings, 54 subtests in 187.28s. M10.2: 15/15 synthetic scenarios. M10.3: 22/22 synthetic checks. Syntax/import, clean build, EXE verification, CI-host preflight/smoke and artifact uploads passed.
+- The manifest-missing exit code is now 3, distinct from exit code 2 for unsupported OS; exit code 1 covers host/file/manifest mismatch and launch failures. The acceptance README and checklist were updated.
+- Target package artifact [15452492768](https://github.com/snchat78-svg/Vyom/actions/runs/46575050541/artifacts/15452492768), 51,415,566 bytes, expires 2026-12-31. Downloaded the nested package and verified its manifest source SHA/run ID; recomputed EXE SHA-256 `7d6a4607a29e392f975b9e300fca4585ed4fb9db9cf7a8284b99898be3dc2dc3` matches. This is not a digital signature or user-PC acceptance.
+- **Gate unchanged:** M10.4 ACTIVE/BLOCKED pending target-device preflight and complete reviewed manual evidence. Earlier report remains 2 PASS / 7 FAIL with most notes blank. M10.5 and M10.6 remain NOT STARTED.
+- Next: run the run #705 package on the actual supported Windows PC; return fresh preflight, diagnostic and manual-evidence JSON for review.
+

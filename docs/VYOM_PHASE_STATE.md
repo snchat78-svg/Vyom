@@ -330,3 +330,16 @@ This is the authoritative phase register for continuing work across chats. Read 
 - No `WORK_LOG.md` exists at repository root; the canonical phase state, checkpoint ledger, roadmap and M10.4 acceptance document were updated instead.
 - Next single action: use the run #704 target package on the actual supported Windows PC and return the fresh preflight, diagnostic and manual-evidence JSON reports for review.
 
+
+
+## Current hand-off — 2026-12-01 (exact package verification run #705)
+
+- Working branch remains `updated`; latest implementation SHA reviewed: `959cd69d9a3f61557e2c4201b45690621c17d797` ([commit](https://github.com/snchat78-svg/Vyom/commit/959cd69d9a3f61557e2c4201b45690621c17d797)).
+- Exact-SHA [GitHub Actions run #705](https://github.com/snchat78-svg/Vyom/actions/runs/46575050541) completed SUCCESS on that exact SHA. Complete suite: 549 passed, 4 warnings, 54 subtests in 187.28s. M10.2: 15/15 synthetic scenarios; M10.3: 22/22 synthetic checks; syntax/import checks, clean build, EXE verification, CI-host smoke and all uploads passed.
+- The M10.4 package manifest now reports a distinct exit code 3 when required metadata is missing; exit code 2 remains the unsupported-OS gate and exit code 1 covers inspection/manifest mismatch or launch failures. The README and acceptance guide now match this contract.
+- Target package artifact [15452492768](https://github.com/snchat78-svg/Vyom/actions/runs/46575050541/artifacts/15452492768), 51,415,566 bytes, expires 2026-12-31. CI preflight artifact 15452592246; EXE artifact 15452109154.
+- Downloaded package manifest: source SHA `959cd69d9a3f61557e2c4201b45690621c17d797`, workflow run `46575050541`, EXE SHA-256 `7d6a4607a29e392f975b9e300fca4585ed4fb9db9cf7a8284b99898be3dc2dc3`. The packaged EXE hash was independently recomputed and matched. This is internal package binding, not a digital signature or target-device evidence.
+- **M10.4 remains ACTIVE / BLOCKED** pending a fresh package-matched preflight and complete reviewed manual acceptance on the actual supported Windows PC. The prior manual report remains 2 PASS / 7 FAIL with most notes blank.
+- M10.5 remains NOT STARTED; M10.6 continuous live-screen session remains NOT STARTED and must not be implemented before M10.4 and M10.5 exit gates.
+- Next single action: run the run #705 package on the actual supported Windows PC and return its preflight, diagnostic and manual-evidence JSON reports for review.
+

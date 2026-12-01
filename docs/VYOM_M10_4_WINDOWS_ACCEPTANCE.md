@@ -2,7 +2,7 @@
 
 **Status:** in progress. GitHub CI has not performed acceptance on the user's physical computer. The PowerShell preflight and CI-host smoke test are evidence helpers, not a substitute for target-device validation.
 
-## Latest exact-SHA package and CI result — 2026-12-01
+## Previous exact-SHA package and CI result — run #704 (2026-12-01)
 
 - Exact implementation SHA: `dc8af07c2c2f82eaf2d58bdb3821ecf62a36ed3a`; exact-HEAD [GitHub Actions run #704](https://github.com/snchat78-svg/Vyom/actions/runs/46573723337) completed **SUCCESS** on branch `updated`.
 - Complete suite: **549 passed, 4 warnings, 54 subtests passed** in 411.43 seconds. Python syntax and core/voice import checks passed. M10.2 report: 15/15 scenarios passed (synthetic adapter conformance only); M10.3 regression gate: 22/22 checks passed (synthetic harness only). Clean build, Windows EXE build/verification, CI-host clean-exit smoke, target-package preparation and all artifact uploads passed.
@@ -11,6 +11,16 @@
 - **Acceptance boundary:** every CI step ran on GitHub-hosted Windows. This is not a preflight or manual acceptance result from the user's PC. M10.4 remains ACTIVE/BLOCKED until a fresh package-matched preflight on the supported target PC and complete manual evidence are reviewed. The earlier report remains 2 PASS / 7 FAIL with most failure notes blank; no failure has been reclassified.
 - M10.5 remains NOT STARTED. M10.6 continuous local screen sharing remains a planned requirement only and NOT STARTED; it cannot bypass M10.4/M10.5.
 - Next target-device step: download the run #704 package, run the `README_FIRST.txt` preflight with `-RequirePackageManifest`, then return the generated preflight, diagnostic and manual-evidence JSON files for review.
+
+## Latest exact-SHA package and CI result — 2026-12-01 (run #705)
+
+- Implementation SHA: `959cd69d9a3f61557e2c4201b45690621c17d797`; exact-HEAD [GitHub Actions run #705](https://github.com/snchat78-svg/Vyom/actions/runs/46575050541) completed **SUCCESS** on `updated`.
+- Complete suite: **549 passed, 4 warnings, 54 subtests passed** in 187.28 seconds. M10.2 synthetic benchmark: 15/15 scenarios; M10.3 synthetic regression gate: 22/22 checks. Python syntax, core/voice imports, clean build, Windows EXE verification, CI-host smoke and all artifact uploads passed.
+- Target-device package: [artifact 15452492768](https://github.com/snchat78-svg/Vyom/actions/runs/46575050541/artifacts/15452492768), 51,415,566 bytes, expires 2026-12-31. CI-host preflight: artifact 15452592246, 2,137 bytes, expires 2026-12-31. EXE: artifact 15452109154, expires 2026-12-08.
+- Downloaded and inspected the nested package: `package_manifest.json` records source commit `959cd69d9a3f61557e2c4201b45690621c17d797`, workflow run ID `46575050541`, and EXE SHA-256 `7d6a4607a29e392f975b9e300fca4585ed4fb9db9cf7a8284b99898be3dc2dc3`. Independently recomputed SHA-256 of the packaged `Vyom.exe` matches. The manifest guards accidental mixing; it is not a digital signature.
+- **Acceptance boundary:** the successful preflight/smoke was on GitHub-hosted Windows, not the user's PC. M10.4 remains ACTIVE/BLOCKED until a fresh package-matched preflight on the supported target PC and complete manual evidence are reviewed. Earlier manual evidence remains 2 PASS / 7 FAIL with most failure notes blank.
+- M10.5 remains NOT STARTED. M10.6 continuous local screen sharing remains a planned requirement only and NOT STARTED; it cannot bypass M10.4/M10.5.
+- Next target-device step: use the run #705 package, run the `README_FIRST.txt` preflight with `-RequirePackageManifest`, and return the fresh preflight, diagnostic and manual-evidence JSON files.
 
 ## M10.3 predecessor gate
 
