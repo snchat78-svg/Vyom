@@ -80,3 +80,27 @@ def test_run_diagnostics_saves_a_shareable_json_report(monkeypatch, tmp_path):
     assert len(saved["manual_acceptance"]) == 10
     assert all(item["status"] == "not_run" for item in saved["manual_acceptance"])
     assert result["manual_status_counts"]["not_run"] == 10
+
+
+def test_manual_pass_fail_and_block_require_a_usable_non_sensitive_note():
+    answers = iter([
+        "pass", "   ",
+        "fail", "",
+        "block", "api_key=not-a-real-secret",
+        "pass", "Observed the correct foreground window and title.",
+    ])
+    prompts = []
+
+    def answer(prompt):
+        prompts.append(prompt)
+        return next(answers, "")
+
+    evidence = diagnostic_runner._collect_manual_acceptance(answer)
+
+    for item in evidence[:3]:
+        assert item["status"] == "not_run"
+        assert "required for pass/fail/block" in item["note"]
+
+    assert evidence[3]["status"] == "pass"
+    assert evidence[3]["note"] == "Observed the correct foreground window and title."
+    assert any("required for pass/fail/block" in prompt for prompt in prompts)

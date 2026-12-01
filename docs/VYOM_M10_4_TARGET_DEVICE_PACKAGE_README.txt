@@ -62,8 +62,10 @@ STEP 4 — RUN VYOM'S ONE-CLICK SELF-TEST
 At the Vyom prompt, type diagnostics (or 3) and press Enter. The diagnostic
 checks core module availability, OS version, RAM, voice/UI dependencies,
 microphone device listing, registered Windows SAPI voices, and the paid-provider
-override. It then guides you through the same ten M10.4 manual checks. A
-blank/invalid status remains not_run. The JSON report is saved under
+override. It then guides you through the same ten M10.4 manual checks. Blank
+or invalid statuses remain not_run. A pass/fail/block also requires a short,
+non-sensitive observation; a blank, whitespace-only, or credential-redacted
+note downgrades the result to not_run. The JSON report is saved under
 Documents\\VyomDiagnostics (or the Windows temporary folder if Documents is
 not writable). Attach that JSON report for review. It contains no audio
 recording, transcript, API key, or document data.
@@ -86,9 +88,11 @@ then rerun the complete command above. A preflight-only report is not permission
 to mark application behavior as passed.
 
 Answer each checklist prompt based only on a test you actually performed:
-pass, fail, block, or not_run. Blank or invalid entries remain not_run.
-Notes must be short and non-sensitive. Do not enter passwords, API keys,
-private transcripts, clipboard content, or personal file contents.
+pass, fail, block, or not_run. Blank or invalid statuses remain not_run.
+For pass/fail/block, provide a short, non-sensitive observation; otherwise
+the result is saved as not_run. Credential-like notes are redacted and cannot
+support a pass/fail/block result. Do not enter passwords, API keys, private
+transcripts, clipboard content, or personal file contents.
 
 STEP 6 — RETURN THE REPORTS
 Attach M10_4_preflight.json, the generated Vyom_Diagnostic_*.json, and, if collected,

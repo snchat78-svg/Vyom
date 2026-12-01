@@ -105,3 +105,15 @@ def test_m10_4_manual_evidence_requires_a_successful_clean_exit_smoke():
     assert manual_collection.index(gate) < manual_collection.index(
         'Write-Host "TARGET-DEVICE ACCEPTANCE'
     )
+
+
+def test_m10_4_manual_status_requires_usable_non_sensitive_observation():
+    manual_collection = SCRIPT.split(
+        "if ($CollectManualEvidence) {", 1
+    )[1].split("$manualStatuses =", 1)[0]
+
+    assert "required for pass/fail/block" in manual_collection
+    assert "$noteWasRedacted = $false" in manual_collection
+    assert "([string]::IsNullOrWhiteSpace($enteredNote) -or $noteWasRedacted)" in manual_collection
+    assert '$item.status = "not_run"' in manual_collection
+    assert "usable non-sensitive observation is required" in manual_collection

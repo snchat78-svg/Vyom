@@ -136,3 +136,7 @@ present before the interactive prompt.
 - The collector now blocks all ten manual checks unless both the manifest and harmless launch/clean-exit smoke are verified. Missing/failed smoke produces `target_device_blocked_launch_smoke` and a non-zero exit. The packaged README explains this behavior.
 - **This remains CI/package evidence only.** The user's actual supported Windows PC still needs a fresh matching preflight and complete reviewed manual evidence. M10.4 remains ACTIVE/BLOCKED; M10.5 and M10.6 remain NOT STARTED.
 - Next: use the run #708 package on the target PC and return its preflight, one-click diagnostic and manual-evidence JSON reports.
+
+## Manual evidence note requirement
+
+A manual `pass`, `fail`, or `block` is recorded only when its accompanying observation is non-empty, non-whitespace, and not redacted as credential-like text. Otherwise the collector saves the result as `not_run` with an explanatory note. A `not_run` entry may have an empty note. Notes remain bounded to 240 characters; never include credentials, transcripts, clipboard contents, or private document text.

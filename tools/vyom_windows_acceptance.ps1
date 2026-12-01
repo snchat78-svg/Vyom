@@ -339,14 +339,22 @@ if ($CollectManualEvidence) {
                 $item.status = "not_run"
                 Write-Warning "Unrecognized status; leaving this test not_run."
             }
-            $enteredNote = (Read-Host "Short non-sensitive observation (optional)").Trim()
+            $enteredNote = (Read-Host "Short non-sensitive observation (required for pass/fail/block)").Trim()
             if ($enteredNote.Length -gt 240) {
                 $enteredNote = $enteredNote.Substring(0, 240)
             }
+            $noteWasRedacted = $false
             if ($enteredNote -match '(?i)(password\s*[:=]|api[_ -]?key\s*[:=]|bearer\s+[A-Za-z0-9._-]{12,}|-----BEGIN .*PRIVATE KEY-----|sk-[A-Za-z0-9]{16,})') {
                 $enteredNote = "[redacted: note matched a credential-like pattern]"
+                $noteWasRedacted = $true
             }
-            $item.note = $enteredNote
+            if (($item.status -in @("pass", "fail", "block")) -and ([string]::IsNullOrWhiteSpace($enteredNote) -or $noteWasRedacted)) {
+                $item.status = "not_run"
+                $item.note = "Result not recorded: pass/fail/block requires a usable non-sensitive observation."
+                Write-Warning "Result left not_run because a usable non-sensitive observation is required."
+            } else {
+                $item.note = $enteredNote
+            }
         }
     }
 }

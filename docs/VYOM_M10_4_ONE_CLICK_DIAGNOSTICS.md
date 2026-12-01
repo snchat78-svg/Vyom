@@ -23,7 +23,7 @@ The runner writes a timestamped JSON report to **Documents\VyomDiagnostics**. If
 
 The runner asks for the same ten M10.4 observations used by the PowerShell collector: screen observation, typed startup/exit, Hindi/Hinglish text, microphone/STT/audible TTS, UI grounding, multi-step dependencies, postcondition verification, honest unknown on provider outage, memory consent/opt-out, and low-memory stability.
 
-Each status accepts **pass**, **fail**, **block**, or **not_run**. Blank or invalid input stays **not_run**. Notes are limited to 240 characters and obvious credential-like patterns are redacted. Do not enter passwords, API keys, transcripts, clipboard contents, or private document text.
+Each status accepts **pass**, **fail**, **block**, or **not_run**. Blank or invalid status input stays **not_run**. A **pass**, **fail**, or **block** also requires a non-empty, non-sensitive observation note; a blank, whitespace-only, or credential-redacted note downgrades that result to **not_run**. Notes are limited to 240 characters. Do not enter passwords, API keys, transcripts, clipboard contents, or private document text.
 
 ## Safety and evidence limits
 

@@ -260,13 +260,24 @@ def _collect_manual_acceptance(input_func: Callable[[str], str]) -> list[dict]:
         if status not in _VALID_STATUSES:
             status = "not_run"
         try:
-            note_text = input_func("Short non-sensitive observation (optional): ")
+            note_text = input_func(
+                "Short non-sensitive observation (required for pass/fail/block): "
+            )
         except (EOFError, KeyboardInterrupt):
             note_text = ""
+        note = _safe_note(note_text)
+        if status in {"pass", "fail", "block"} and (
+            not note or note.startswith("[redacted:")
+        ):
+            status = "not_run"
+            note = (
+                "Result not recorded: a short, usable non-sensitive observation "
+                "is required for pass/fail/block."
+            )
         evidence.append({
             "id": check_id,
             "status": status,
-            "note": _safe_note(note_text),
+            "note": note,
             "user_entered_not_independently_verified": True,
         })
     return evidence
@@ -304,7 +315,10 @@ def run_diagnostics(
         output_func(f"[{check['status'].upper()}] {check['id']}: {check['detail']}")
 
     output_func("\nNow record only the manual checks you actually performed.")
-    output_func("Use pass, fail, block, or not_run. Blank/invalid answers remain not_run.")
+    output_func(
+        "Use pass, fail, block, or not_run. A pass/fail/block also needs a short "
+        "non-sensitive observation; otherwise it remains not_run."
+    )
     manual = _collect_manual_acceptance(input_func)
     statuses = [item["status"] for item in manual]
     counts = {status: statuses.count(status) for status in sorted(_VALID_STATUSES)}
