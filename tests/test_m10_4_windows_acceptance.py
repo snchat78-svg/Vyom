@@ -100,8 +100,8 @@ def test_m10_4_manual_evidence_requires_a_successful_clean_exit_smoke():
     assert gate in manual_collection
     assert '"target_device_blocked_launch_smoke"' in manual_collection
     assert '$item.status = "block"' in manual_collection
-    assert "The harmless launch/clean-exit smoke test did not pass." in manual_collection
-    assert "The harmless launch/clean-exit smoke test was not run." in manual_collection
+    assert "harmless launch/clean-exit smoke test did not pass." in manual_collection
+    assert "harmless launch/clean-exit smoke test was not run." in manual_collection
     assert manual_collection.index(gate) < manual_collection.index(
         'Write-Host "TARGET-DEVICE ACCEPTANCE'
     )
