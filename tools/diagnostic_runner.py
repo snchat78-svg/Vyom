@@ -315,6 +315,40 @@ def _report_directory() -> Optional[Path]:
     return None
 
 
+
+def _write_report_atomically(report_path: Path, report: dict) -> None:
+    """Persist a complete JSON report without exposing a partially written final file."""
+    # Serialize before creating a temporary file so invalid report data cannot
+    # disturb an existing destination or leave a staging file behind.
+    payload = json.dumps(report, ensure_ascii=False, indent=2) + "\\n"
+    temporary_path: Optional[Path] = None
+    try:
+        # Keep the temporary file on the same volume as the destination;
+        # Windows requires it to be closed before os.replace can rename it.
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            newline="\\n",
+            dir=str(report_path.parent),
+            prefix=f".{report_path.name}.",
+            suffix=".tmp",
+            delete=False,
+        ) as stream:
+            temporary_path = Path(stream.name)
+            stream.write(payload)
+            stream.flush()
+            os.fsync(stream.fileno())
+
+        os.replace(str(temporary_path), str(report_path))
+        temporary_path = None
+    finally:
+        if temporary_path is not None:
+            try:
+                temporary_path.unlink()
+            except OSError:
+                pass
+
+
 def run_diagnostics(
     input_func: Optional[Callable[[str], str]] = None,
     output_func: Callable[[str], None] = print,
@@ -364,13 +398,10 @@ def run_diagnostics(
         output_func("\n[FAIL] Could not find a writable report folder; no report was saved.")
         return report
 
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S_%f")
     report_path = directory / f"Vyom_Diagnostic_{stamp}.json"
     try:
-        report_path.write_text(
-            json.dumps(report, ensure_ascii=False, indent=2) + "\n",
-            encoding="utf-8",
-        )
+        _write_report_atomically(report_path, report)
     except OSError:
         report["report_write_status"] = "failed"
         output_func("\n[FAIL] Could not save the diagnostic report.")

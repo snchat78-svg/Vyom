@@ -37,3 +37,8 @@ M10.4 remains active until supported-device evidence and manual failures are rev
 ## Safe writable-folder probe
 
 Before saving diagnostics, Vyom verifies the report directory using a uniquely named, exclusively created temporary file inside that directory. It closes and removes only the file created by that check. A pre-existing file named `.vyom_diagnostic_write_test` is left untouched, and concurrent diagnostics runs do not share a fixed probe filename.
+
+
+## Diagnostic JSON write integrity
+
+The diagnostics report filename includes microseconds to avoid same-second name collisions. The complete JSON is serialized first, then written to a uniquely named temporary file in the report directory, flushed and synced, and committed with `os.replace`. The temporary file is always cleaned after a failed write/replace. If serialization or replacement fails, a previous completed destination remains intact; no partially written JSON is published under the final filename. This protects report-file integrity, not the truth of user-entered acceptance observations.
