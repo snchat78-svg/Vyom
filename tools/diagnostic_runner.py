@@ -320,7 +320,7 @@ def _write_report_atomically(report_path: Path, report: dict) -> None:
     """Persist a complete JSON report without exposing a partially written final file."""
     # Serialize before creating a temporary file so invalid report data cannot
     # disturb an existing destination or leave a staging file behind.
-    payload = json.dumps(report, ensure_ascii=False, indent=2) + "\\n"
+    payload = json.dumps(report, ensure_ascii=False, indent=2) + "\n"
     temporary_path: Optional[Path] = None
     try:
         # Keep the temporary file on the same volume as the destination;
@@ -328,7 +328,7 @@ def _write_report_atomically(report_path: Path, report: dict) -> None:
         with tempfile.NamedTemporaryFile(
             mode="w",
             encoding="utf-8",
-            newline="\\n",
+            newline="\n",
             dir=str(report_path.parent),
             prefix=f".{report_path.name}.",
             suffix=".tmp",

@@ -11,7 +11,7 @@ def test_atomic_diagnostic_write_preserves_previous_report_if_replace_fails(
     monkeypatch, tmp_path
 ):
     report_path = tmp_path / "Vyom_Diagnostic_existing.json"
-    report_path.write_text('{"previous":"complete"}\\n', encoding="utf-8")
+    report_path.write_text('{"previous":"complete"}\n', encoding="utf-8")
 
     def reject_replace(_source, _destination):
         raise OSError("simulated replacement failure")
@@ -33,7 +33,7 @@ def test_atomic_diagnostic_write_serializes_before_staging_and_cleans_up(
     tmp_path
 ):
     report_path = tmp_path / "Vyom_Diagnostic_existing.json"
-    report_path.write_text('{"previous":"complete"}\\n', encoding="utf-8")
+    report_path.write_text('{"previous":"complete"}\n', encoding="utf-8")
 
     with pytest.raises(TypeError):
         diagnostic_runner._write_report_atomically(
