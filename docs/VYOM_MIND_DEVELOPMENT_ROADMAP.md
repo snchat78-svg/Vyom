@@ -533,3 +533,12 @@ The target-device manual collector now refuses to prompt for application accepta
 
 
 - Pre-CI source review of the first atomic-writer draft caught over-escaped newline literals in the helper and test fixture. Corrected the literals and added an assertion that saved reports end with a real newline; no exact-SHA run or test result is claimed for the malformed draft.
+
+
+## M10.4 — Restore existing diagnostics regressions and retain new atomic-write coverage (2026-12-02; exact-SHA CI pending)
+
+- Final source review found that the preceding newline-literal correction commit had overwritten the existing `tests/test_m10_4_diagnostic_runner.py` content instead of appending to it. The eight pre-existing diagnostics regressions are restored intact; the new two atomic-write failure-path regressions are appended, and the success-path regression now checks the microsecond filename, real trailing newline and absence of leftover staging files.
+- Run [#719](https://github.com/snchat78-svg/Vyom/actions/runs/46815034613) was triggered on `7ae885cace2574dd7f48644dcab66c3a0aa1d8d0`, but its full test suite was still running when this coverage defect was found. That run is not accepted as validation; the new push supersedes it and its status will be treated as cancelled/obsolete if concurrency cancels it.
+- The corrected test module preserves all previous manual-note, evidence, checklist, diagnostics and directory-probe coverage, then adds only the two new report-writer failure tests. No release gate is weakened.
+- **M10.4 remains ACTIVE / BLOCKED** pending fresh package-matched preflight, diagnostics and complete reviewed actual-device evidence. M10.5 and M10.6 remain NOT STARTED.
+- **Next single action:** verify the exact-SHA workflow for the restored-test commit; after it passes and produces the target package, run that package on the supported Windows PC and return the three M10.4 JSON reports.
