@@ -201,3 +201,33 @@ def test_run_diagnostics_returns_failed_status_when_report_write_fails(
     assert result["report_write_status"] == "failed"
     assert any("Could not save the diagnostic report" in message for message in messages)
     assert list(tmp_path.glob("Vyom_Diagnostic_*.json")) == []
+
+
+def test_run_diagnostics_handles_report_serialization_failure_without_crashing(
+    monkeypatch, tmp_path
+):
+    monkeypatch.setattr(
+        diagnostic_runner,
+        "collect_automated_diagnostics",
+        lambda: (
+            {"device": {"os_name": "Windows"}, "executable": {"file_name": "Vyom.exe"}},
+            [{"id": "runtime", "status": "pass", "detail": "runtime available"}],
+        ),
+    )
+    monkeypatch.setattr(diagnostic_runner, "_report_directory", lambda: tmp_path)
+
+    def fail_serialization(_path, _report):
+        raise TypeError("simulated non-serializable diagnostic value")
+
+    monkeypatch.setattr(
+        diagnostic_runner, "_write_report_atomically", fail_serialization
+    )
+    messages = []
+    result = diagnostic_runner.run_diagnostics(
+        input_func=lambda _prompt: "",
+        output_func=messages.append,
+    )
+
+    assert result["report_write_status"] == "failed"
+    assert any("Could not save the diagnostic report" in message for message in messages)
+    assert list(tmp_path.glob("Vyom_Diagnostic_*.json")) == []

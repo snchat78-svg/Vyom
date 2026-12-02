@@ -47,3 +47,8 @@ The diagnostics report filename includes microseconds to avoid same-second name 
 ## Saved-report status field
 
 Each successfully saved `Vyom_Diagnostic_*.json` now contains `report_write_status: "saved"` in the JSON itself, not only in the in-memory return value. If report persistence fails, the returned diagnostic result is marked `report_write_status: "failed"` and the runner prints a clear failure message; it does not claim that an unsaved report exists.
+
+
+## Report serialization failure handling
+
+The one-click runner now treats expected report serialization errors (`TypeError` and `ValueError`) the same as filesystem write errors. It returns `report_write_status: "failed"` and displays the save failure instead of allowing the diagnostics flow to terminate with an unhandled exception. No final JSON is claimed or created on this path.

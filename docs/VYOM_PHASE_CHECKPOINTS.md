@@ -382,3 +382,14 @@ This file is the hand-off record across conversations. The repository code and C
 - Existing diagnostics coverage was preserved: the test module contains the original 8 regressions plus the previously added 2 atomic-write failure regressions; this change adds 1 write-status regression (11 tests total).
 - **M10.4 remains ACTIVE / BLOCKED** until the freshly packaged executable is run on the supported physical Windows PC and package-matched preflight, diagnostics and complete manual evidence are reviewed. M10.5 and M10.6 remain NOT STARTED.
 - **Next single action:** verify this exact commit's full CI/package, then use its target-device package on the supported Windows PC and return `M10_4_preflight.json`, `Vyom_Diagnostic_*.json`, and `M10_4_target_device_evidence.json`.
+
+
+## M10.4 — Handle report serialization failures in the one-click runner (2026-12-02; exact-SHA CI pending)
+
+- Source review found that `_write_report_atomically` correctly serializes before creating a staging file, but `run_diagnostics` caught only `OSError`. A serialization `TypeError` or `ValueError` could therefore escape the runner instead of returning the documented `report_write_status="failed"` result.
+- The runner now handles `OSError`, `TypeError`, and `ValueError` through the same explicit failure path. The existing atomic writer still raises on direct use, preserving its testable contract and old-report protection.
+- Added a separate end-to-end regression that simulates a serialization failure and verifies the diagnostic flow returns `failed`, prints the save error, and does not claim a final JSON report.
+- Parent HEAD `1d1116f8438099eb319bc4e27d061409d8a2d0e9` exact-SHA [Actions run #721](https://github.com/snchat78-svg/Vyom/actions/runs/46816430726) completed **SUCCESS**: **558 passed, 4 warnings, 54 subtests**; M10.2 benchmark 15/15, M10.3 synthetic gate passed, syntax/import, clean build, EXE verification, CI-host smoke, and all five artifacts passed. Target package [15574111703](https://github.com/actions/runs/46816430726/artifacts/15574111703). CI-host success is not target-device acceptance.
+- The diagnostics test module retains all 11 previous regressions and adds this new case (12 tests total).
+- **M10.4 remains ACTIVE / BLOCKED** until the exact-package preflight, one-click diagnostics and complete manual evidence from the supported physical Windows PC are returned and reviewed. M10.5 and M10.6 remain NOT STARTED.
+- **Next single action:** validate this exact commit on CI, then execute its package on the target PC and review the three package-matched JSON reports.

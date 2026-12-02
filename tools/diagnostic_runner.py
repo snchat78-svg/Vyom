@@ -403,7 +403,7 @@ def run_diagnostics(
     report["report_write_status"] = "saved"
     try:
         _write_report_atomically(report_path, report)
-    except OSError:
+    except (OSError, TypeError, ValueError):
         report["report_write_status"] = "failed"
         output_func("\n[FAIL] Could not save the diagnostic report.")
         return report
