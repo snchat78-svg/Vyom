@@ -132,3 +132,18 @@ def test_m10_4_launch_smoke_report_does_not_persist_raw_process_output():
         ROOT / "docs" / "VYOM_M10_4_WINDOWS_ACCEPTANCE.md"
     ).read_text(encoding="utf-8")
     assert "Neither stream is copied into the JSON report" in acceptance
+
+
+
+def test_m10_4_report_is_staged_and_committed_atomically():
+    output_writer = SCRIPT.split(
+        "$json = ConvertTo-Json -InputObject $report -Depth 8", 1
+    )[1].split('Write-Host ("M10.4 preflight report written: "', 1)[0]
+
+    assert "$temporaryOutputPath = Join-Path $outputDirectory" in output_writer
+    assert "[System.IO.Path]::GetFileName($outputFullPath)" in output_writer
+    assert "WriteAllText($temporaryOutputPath" in output_writer
+    assert "[System.IO.File]::Replace($temporaryOutputPath, $outputFullPath, $null)" in output_writer
+    assert "[System.IO.File]::Move($temporaryOutputPath, $outputFullPath)" in output_writer
+    assert "finally {" in output_writer
+    assert "Remove-Item -LiteralPath $temporaryOutputPath -Force -ErrorAction SilentlyContinue" in output_writer

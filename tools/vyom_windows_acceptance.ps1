@@ -422,7 +422,23 @@ try {
     }
     $json = ConvertTo-Json -InputObject $report -Depth 8
     $utf8NoBom = New-Object System.Text.UTF8Encoding $false
-    [System.IO.File]::WriteAllText($outputFullPath, $json + [Environment]::NewLine, $utf8NoBom)
+    # Stage beside the destination so the final path is never left half-written.
+    $temporaryOutputPath = Join-Path $outputDirectory (
+        [System.IO.Path]::GetFileName($outputFullPath) + "." +
+        [Guid]::NewGuid().ToString("N") + ".tmp"
+    )
+    try {
+        [System.IO.File]::WriteAllText($temporaryOutputPath, $json + [Environment]::NewLine, $utf8NoBom)
+        if (Test-Path -LiteralPath $outputFullPath -PathType Leaf) {
+            [System.IO.File]::Replace($temporaryOutputPath, $outputFullPath, $null)
+        } else {
+            [System.IO.File]::Move($temporaryOutputPath, $outputFullPath)
+        }
+    } finally {
+        if (Test-Path -LiteralPath $temporaryOutputPath -PathType Leaf) {
+            Remove-Item -LiteralPath $temporaryOutputPath -Force -ErrorAction SilentlyContinue
+        }
+    }
     Write-Host ("M10.4 preflight report written: " + $outputFullPath)
     Write-Host ("Overall status: " + $overall)
     Write-Host ("Manual evidence environment: " + $manualEvidenceEnvironment)

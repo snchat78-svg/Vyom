@@ -103,3 +103,11 @@ Do not edit not_run entries to pass.
 
 The actual target-device gate remains open until supported-device evidence is
 reviewed. GitHub Actions results alone are not proof of your PC's behavior.
+
+
+REPORT FILE INTEGRITY
+The collector writes JSON to a unique temporary file beside the destination, then
+atomically replaces an existing report or moves a new report into place. Temporary
+files are cleaned after the write attempt. A failed replacement preserves the prior
+completed report; it does not create a partial JSON file at the final path. This does
+not independently verify user-entered acceptance notes.

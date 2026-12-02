@@ -182,3 +182,8 @@ unexpected sensitive output in a report that may later be shared for review.
 - Focused regression added to `tests/test_m10_4_windows_acceptance.py`. The exact-SHA workflow [#714](https://github.com/snchat78-svg/Vyom/actions/runs/46808641102) was observed at the complete test-suite step but had not completed at this checkpoint; no green result or test count is claimed.
 - This does not change the target-device gate: M10.4 remains ACTIVE/BLOCKED; M10.5 and M10.6 remain NOT STARTED.
 - Next: after the refreshed exact-HEAD package is produced, run it on the actual supported Windows PC and return all three JSON reports for review.
+
+
+## Report-write integrity
+
+The collector serializes the report before touching the final destination, writes it to a uniquely named temporary file in the same directory, then atomically replaces an existing report or moves the first report into place. Temporary output is cleaned in a finally block. If staging or replacement fails, the previous completed report is preserved and the collector exits with an error rather than leaving a partially written JSON file at the final path. This improves file integrity only; it does not authenticate user-entered evidence.
