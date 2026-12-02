@@ -406,3 +406,14 @@ This file is the hand-off record across conversations. The repository code and C
 - Focused regressions added for Hindi-first wake recognition, English fallback after a wrong Hindi transcript, rejection of wrong-language wake candidates, and Windows TTS fallback after WAV playback failure.
 - **M10.4 remains ACTIVE / BLOCKED** pending exact-SHA CI plus fresh package-matched preflight, one-click diagnostics and complete physical-device manual evidence. M10.5 and M10.6 remain NOT STARTED.
 - **Next single action:** verify this voice-correction commit's exact-SHA CI/package, then run it on the target Windows PC; resolve the old recovery lock explicitly and retest audible startup/response, wake activation, Chrome, Calculator and a file/folder action before submitting all three M10.4 JSON reports.
+
+
+## M10.4 — Fair per-provider web lookup deadlines (2026-12-02; exact-SHA CI pending)
+
+- The user's spoken capital-of-India query returned an honest `unknown` after a Wikipedia `TimeoutError`. The safe default retrieval chain already includes DuckDuckGo, but providers shared one aggregate deadline; a slow first provider could consume the complete budget before the second provider was invoked.
+- `WebKnowledge.answer` now apportions the remaining aggregate lookup time across the providers not yet attempted. Each provider's existing bounded HTTP/DNS fetches use its slice; the overall lookup deadline and total fetch/result caps remain unchanged. A provider that times out no longer automatically starves the configured fallback while time remains.
+- Added a deterministic clock-controlled regression that simulates a slow first provider and verifies the next provider receives the remaining deadline and can return a validated cited excerpt.
+- The change does not turn network failures into guesses: if all providers fail or return no acceptable source, the result remains `unknown`.
+- The preceding voice-fix commit `98e3caba405047eb2a3bca89d48f115618fe5d2d` has exact-SHA workflow [#723](https://github.com/snchat78-svg/Vyom/actions/runs/46867961625) running; its outcome is superseded for final acceptance by the next exact-HEAD run after this follow-up. No result is claimed for this change until its own exact-SHA CI completes.
+- **M10.4 remains ACTIVE / BLOCKED** pending exact-SHA CI and fresh package-matched actual-device preflight, diagnostics and full manual evidence. M10.5 and M10.6 remain NOT STARTED.
+- **Next single action:** validate the combined exact-HEAD voice and provider-fallback changes on CI, then use its exact package on the supported Windows PC to test audible output, wake activation, recovery cancellation and actual app/file operations.

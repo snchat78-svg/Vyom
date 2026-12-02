@@ -1027,3 +1027,40 @@ class WebKnowledgeTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+    def test_slow_first_provider_cannot_starve_the_next_provider_deadline(self):
+        clock = [10.0]
+        deadlines = []
+        client = WebKnowledge(
+            opener=lambda _request, timeout=0: FakeResponse("unused"),
+            total_timeout=6.0,
+        )
+
+        def slow_first(provider_client, _variants, _language):
+            deadlines.append(provider_client._deadline)
+            # Simulate the first provider using its allotted three-second slice.
+            clock[0] = 13.2
+            return None
+
+        def fallback(provider_client, _variants, _language):
+            deadlines.append(provider_client._deadline)
+            return self._provider_result(
+                url="https://fallback.example.net/capital",
+                excerpt="The capital is New Delhi according to the cited reference.",
+                title="Fallback reference",
+            )
+
+        client._providers = (
+            RetrievalProvider("slow-first", slow_first, max_results=1),
+            RetrievalProvider("fallback", fallback, max_results=1),
+        )
+
+        with mock.patch("ai_core.web_knowledge.time.monotonic", side_effect=lambda: clock[0]):
+            result = client.answer("capital of India", preferred_language="en")
+
+        self.assertTrue(result["success"])
+        self.assertEqual(result["source"]["url"], "https://fallback.example.net/capital")
+        self.assertAlmostEqual(deadlines[0], 13.0)
+        self.assertAlmostEqual(deadlines[1], 16.0)
+        self.assertEqual(client._deadline, None)
