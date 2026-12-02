@@ -42,3 +42,8 @@ Before saving diagnostics, Vyom verifies the report directory using a uniquely n
 ## Diagnostic JSON write integrity
 
 The diagnostics report filename includes microseconds to avoid same-second name collisions. The complete JSON is serialized first, then written to a uniquely named temporary file in the report directory, flushed and synced, and committed with `os.replace`. The temporary file is always cleaned after a failed write/replace. If serialization or replacement fails, a previous completed destination remains intact; no partially written JSON is published under the final filename. This protects report-file integrity, not the truth of user-entered acceptance observations.
+
+
+## Saved-report status field
+
+Each successfully saved `Vyom_Diagnostic_*.json` now contains `report_write_status: "saved"` in the JSON itself, not only in the in-memory return value. If report persistence fails, the returned diagnostic result is marked `report_write_status: "failed"` and the runner prints a clear failure message; it does not claim that an unsaved report exists.

@@ -400,14 +400,13 @@ def run_diagnostics(
 
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S_%f")
     report_path = directory / f"Vyom_Diagnostic_{stamp}.json"
+    report["report_write_status"] = "saved"
     try:
         _write_report_atomically(report_path, report)
     except OSError:
         report["report_write_status"] = "failed"
         output_func("\n[FAIL] Could not save the diagnostic report.")
         return report
-
-    report["report_write_status"] = "saved"
     output_func("\nManual summary: " + ", ".join(f"{key}={value}" for key, value in counts.items()))
     output_func(f"Report saved: {report_path}")
     output_func("Share this JSON report for review; do not edit not_run entries to pass.")

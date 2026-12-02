@@ -86,6 +86,8 @@ def test_run_diagnostics_saves_a_shareable_json_report(monkeypatch, tmp_path):
     assert len(files[0].stem.rsplit("_", 1)[-1]) == 6
     assert files[0].read_text(encoding="utf-8").endswith("\n")
     assert list(tmp_path.glob(".*.tmp")) == []
+    assert saved["report_write_status"] == "saved"
+    assert result["report_write_status"] == "saved"
 
 
 def test_manual_pass_fail_and_block_require_a_usable_non_sensitive_note():
@@ -171,3 +173,31 @@ def test_atomic_diagnostic_write_serializes_before_staging_and_cleans_up(
         "previous": "complete"
     }
     assert list(tmp_path.glob(".Vyom_Diagnostic_existing.json.*.tmp")) == []
+
+
+def test_run_diagnostics_returns_failed_status_when_report_write_fails(
+    monkeypatch, tmp_path
+):
+    monkeypatch.setattr(
+        diagnostic_runner,
+        "collect_automated_diagnostics",
+        lambda: (
+            {"device": {"os_name": "Windows"}, "executable": {"file_name": "Vyom.exe"}},
+            [{"id": "runtime", "status": "pass", "detail": "runtime available"}],
+        ),
+    )
+    monkeypatch.setattr(diagnostic_runner, "_report_directory", lambda: tmp_path)
+
+    def fail_write(_path, _report):
+        raise OSError("simulated disk write failure")
+
+    monkeypatch.setattr(diagnostic_runner, "_write_report_atomically", fail_write)
+    messages = []
+    result = diagnostic_runner.run_diagnostics(
+        input_func=lambda _prompt: "",
+        output_func=messages.append,
+    )
+
+    assert result["report_write_status"] == "failed"
+    assert any("Could not save the diagnostic report" in message for message in messages)
+    assert list(tmp_path.glob("Vyom_Diagnostic_*.json")) == []

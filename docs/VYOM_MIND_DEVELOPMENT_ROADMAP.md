@@ -542,3 +542,14 @@ The target-device manual collector now refuses to prompt for application accepta
 - The corrected test module preserves all previous manual-note, evidence, checklist, diagnostics and directory-probe coverage, then adds only the two new report-writer failure tests. No release gate is weakened.
 - **M10.4 remains ACTIVE / BLOCKED** pending fresh package-matched preflight, diagnostics and complete reviewed actual-device evidence. M10.5 and M10.6 remain NOT STARTED.
 - **Next single action:** verify the exact-SHA workflow for the restored-test commit; after it passes and produces the target package, run that package on the supported Windows PC and return the three M10.4 JSON reports.
+
+
+## M10.4 — Persist diagnostics report-write status in exported JSON (2026-12-02; exact-SHA CI pending)
+
+- Fixed a reporting-contract defect in `tools/diagnostic_runner.py`: previously `report_write_status="saved"` was added only after the JSON had already been written, so the returned object said “saved” while the shareable file did not carry that status field.
+- The status is now set to `saved` before atomic persistence. If the write raises `OSError`, the in-memory result changes to `failed` and the user sees an explicit error; a success label is no longer omitted from the saved report.
+- Added success-path assertions against both the persisted JSON and returned object, plus a simulated disk-write failure regression that verifies `failed` status and no misleading JSON file.
+- Parent HEAD `f8be40c8729855d405da92e6bd3592eea163b131` exact-SHA [GitHub Actions run #720](https://github.com/snchat78-svg/Vyom/actions/runs/46815324671) completed **SUCCESS** on `updated`: **557 passed, 4 warnings, 54 subtests**; M10.2 synthetic benchmark **15/15**, M10.3 synthetic regression checks **22/22**, Python syntax/import, clean build, Windows EXE verification, CI-host harmless smoke and all five artifacts passed. Target package artifact [15572068859](https://github.com/snchat78-svg/Vyom/actions/runs/46815324671/artifacts/15572068859). CI success is not actual-device acceptance.
+- Existing diagnostics coverage was preserved: the test module contains the original 8 regressions plus the previously added 2 atomic-write failure regressions; this change adds 1 write-status regression (11 tests total).
+- **M10.4 remains ACTIVE / BLOCKED** until the freshly packaged executable is run on the supported physical Windows PC and package-matched preflight, diagnostics and complete manual evidence are reviewed. M10.5 and M10.6 remain NOT STARTED.
+- **Next single action:** verify this exact commit's full CI/package, then use its target-device package on the supported Windows PC and return `M10_4_preflight.json`, `Vyom_Diagnostic_*.json`, and `M10_4_target_device_evidence.json`.
