@@ -380,3 +380,15 @@ This is the authoritative phase register for continuing work across chats. Read 
 - **Strict sequence:** M10.5 files/folders/Office remains NOT STARTED; M10.6 continuous local screen sharing remains NOT STARTED and downstream of M10.4 and M10.5.
 - **Next single action:** use the run #711 package and return the three reports above for review. Only after resolving/retesting the actual-device blockers can M10.4 exit and M10.5 begin.
 
+
+
+## M10.4 launch-smoke report privacy hardening — CI checkpoint pending (2026-12-02)
+
+- Implementation commit [468d3ae32c2ba1e02be94aa40c8ad5ff6de26864](https://github.com/snchat78-svg/Vyom/commit/468d3ae32c2ba1e02be94aa40c8ad5ff6de26864) on the canonical `updated` branch; documentation wording correction [d8e40dbbe203280156c9895c69d0d1c3c898dfd2](https://github.com/snchat78-svg/Vyom/commit/d8e40dbbe203280156c9895c69d0d1c3c898dfd2).
+- The M10.4 PowerShell launch-smoke JSON no longer stores arbitrary stdout/stderr excerpts. It retains only smoke status, process exit code, whether the expected goodbye marker was observed, and the exception type. Stderr is still drained to avoid a full-pipe stall; raw stream text remains transient and is not written to the report.
+- Added a focused static regression in `tests/test_m10_4_windows_acceptance.py`; updated the acceptance guide and target-package README. This is a privacy/evidence-quality improvement only; it does not claim a target-device pass.
+- Exact-SHA run [#714](https://github.com/snchat78-svg/Vyom/actions/runs/46808641102) was observed on documentation HEAD `d8e40dbbe203280156c9895c69d0d1c3c898dfd2`, but remained in progress at `Run Complete Test Suite` during this checkpoint. No test count or green result is claimed. Run #713 was cancelled by the workflow's newer-push concurrency after the test wording correction; it is not recorded as a test failure.
+- The latest actual-device reports currently in the Library are dated 2026-11-11: Windows 8.1 Pro x64, 3,558 MB visible RAM; preflight/harmless-exit smoke passed, but manual acceptance remains 2 PASS / 7 FAIL with blank observations on most failures. No newer M10.4 target-device report was found in the Library search.
+- **Phase gate unchanged:** M10.4 remains ACTIVE / BLOCKED until a fresh package-matched preflight and complete reviewed manual evidence are supplied from the supported physical Windows PC. M10.5 remains NOT STARTED; M10.6 remains NOT STARTED and downstream of M10.5.
+- No root `WORK_LOG.md` exists; this canonical state, checkpoint ledger, roadmap and acceptance guide are the repository progress record.
+- **Next single action:** after the exact-HEAD workflow produces the refreshed target-device package, run that package on the actual supported Windows PC and return `M10_4_preflight.json`, `Vyom_Diagnostic_*.json`, and `M10_4_target_device_evidence.json`.

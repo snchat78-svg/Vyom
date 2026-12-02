@@ -489,3 +489,12 @@ The target-device manual collector now refuses to prompt for application accepta
 - **Strict sequence:** M10.5 files/folders/Office remains NOT STARTED; M10.6 continuous local screen sharing remains NOT STARTED and downstream of M10.4 and M10.5.
 - **Next single action:** use the run #711 package and return the three reports above for review. Only after resolving/retesting the actual-device blockers can M10.4 exit and M10.5 begin.
 
+
+
+## M10.4 launch-smoke report privacy hardening — CI checkpoint pending (2026-12-02)
+
+- Implementation: [468d3ae32c2ba1e02be94aa40c8ad5ff6de26864](https://github.com/snchat78-svg/Vyom/commit/468d3ae32c2ba1e02be94aa40c8ad5ff6de26864). The PowerShell smoke report no longer persists arbitrary stdout/stderr excerpts; it keeps status, exit code, goodbye-marker boolean and exception type only. Stderr is drained but not serialized.
+- Focused static regression added in `tests/test_m10_4_windows_acceptance.py`; acceptance guide and target-package README updated.
+- Exact-SHA [run #714](https://github.com/snchat78-svg/Vyom/actions/runs/46808641102) matched HEAD `d8e40dbbe203280156c9895c69d0d1c3c898dfd2`, but was still at the complete test-suite step when this checkpoint was written. No result or test count is claimed; run #713 was cancelled by a newer push before its test step completed.
+- **M10.4 remains ACTIVE/BLOCKED** pending a fresh package-matched preflight and complete reviewed physical-device manual evidence. The existing reviewed manual report remains 2 PASS / 7 FAIL, most notes blank. M10.5 and M10.6 remain NOT STARTED.
+- **Next single action:** run the new exact-HEAD package on the supported Windows PC after its CI workflow completes, then return the preflight, diagnostic and manual-evidence JSON reports.

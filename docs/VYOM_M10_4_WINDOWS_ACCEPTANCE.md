@@ -173,3 +173,12 @@ stall the process. Neither stream is copied into the JSON report. The report
 keeps only the smoke status, exit code, goodbye boolean and
 exception type. This avoids persisting arbitrary startup logs, local paths or
 unexpected sensitive output in a report that may later be shared for review.
+
+
+## M10.4 launch-smoke report privacy hardening — exact-SHA CI pending (2026-12-02)
+
+- Implementation commit [468d3ae32c2ba1e02be94aa40c8ad5ff6de26864](https://github.com/snchat78-svg/Vyom/commit/468d3ae32c2ba1e02be94aa40c8ad5ff6de26864); docs/test wording follow-up [d8e40dbbe203280156c9895c69d0d1c3c898dfd2](https://github.com/snchat78-svg/Vyom/commit/d8e40dbbe203280156c9895c69d0d1c3c898dfd2).
+- Raw stdout/stderr excerpts are no longer copied into the preflight JSON. The harmless smoke still detects the goodbye marker and drains stderr; the report stores only status, exit code, goodbye boolean and exception type.
+- Focused regression added to `tests/test_m10_4_windows_acceptance.py`. The exact-SHA workflow [#714](https://github.com/snchat78-svg/Vyom/actions/runs/46808641102) was observed at the complete test-suite step but had not completed at this checkpoint; no green result or test count is claimed.
+- This does not change the target-device gate: M10.4 remains ACTIVE/BLOCKED; M10.5 and M10.6 remain NOT STARTED.
+- Next: after the refreshed exact-HEAD package is produced, run it on the actual supported Windows PC and return all three JSON reports for review.
