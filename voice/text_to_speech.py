@@ -468,10 +468,18 @@ class TextToSpeech:
                 },
             }
         except Exception as error:
-            self._log("Hindi WAV playback path failed: " + type(error).__name__)
+            detail = str(error or "").strip()
+            if temporary_path:
+                detail = detail.replace(temporary_path, "<temporary-audio>")
+            summary = "Hindi WAV playback failed: " + type(error).__name__
+            if detail:
+                summary += ": " + detail[:160]
+            self._log(summary)
             return {
-                "success": False, "text": str(text or ""),
-                "message": "Hindi WAV playback failed: " + type(error).__name__,
+                "success": False,
+                "stage": "wav_playback_failed",
+                "text": str(text or ""),
+                "message": summary,
             }
         finally:
             if temporary_path:
@@ -488,7 +496,9 @@ class TextToSpeech:
                 "Install eSpeak NG (Windows x64) or add a genuine Hindi SAPI voice."
             )
             return {
-                "success": False, "text": str(text or ""),
+                "success": False,
+                "stage": "hindi_voice_unavailable",
+                "text": str(text or ""),
                 "message": "Hindi TTS voice is not installed. Install eSpeak NG or a compatible Hindi SAPI voice.",
             }
         try:
@@ -497,20 +507,44 @@ class TextToSpeech:
                 wav_result = self._speak_with_espeak_wav(executable, text)
                 if wav_result.get("success"):
                     return wav_result
-                self._log("WAV playback failed; falling back to direct eSpeak playback.")
+                message = str(
+                    wav_result.get("message")
+                    or "Windows Hindi audio playback was unavailable."
+                )
+                self._log(
+                    "Hindi eSpeak WAV route failed; requesting Windows SAPI "
+                    "backup instead of reporting direct-process success."
+                )
+                return {
+                    "success": False,
+                    "stage": "windows_audio_route_failed",
+                    "fallback": "windows_sapi",
+                    "text": str(text),
+                    "message": message,
+                }
 
             self._log("Using local eSpeak NG Hindi voice (hi); no cloud TTS is used.")
             kwargs = {
                 "check": True, "capture_output": True, "text": True,
                 "timeout": max(15, min(45, int(len(str(text)) / 8) + 15)),
             }
-            if os.name == "nt":
-                kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
             subprocess.run([executable, "-v", "hi", str(text)], **kwargs)
-            return {"success": True, "text": str(text), "message": "Speech completed with local eSpeak NG Hindi voice."}
+            return {
+                "success": True,
+                "stage": "direct_espeak_process_completed",
+                "audio_output_status": "audibility_unverified",
+                "audible_output_verified": False,
+                "text": str(text),
+                "message": "Local eSpeak NG process completed; physical speaker audibility is not verified.",
+            }
         except Exception as error:
             self._log("eSpeak NG Hindi speech failed: " + type(error).__name__)
-            return {"success": False, "text": str(text or ""), "message": "Local Hindi TTS failed: " + type(error).__name__}
+            return {
+                "success": False,
+                "stage": "espeak_failed",
+                "text": str(text or ""),
+                "message": "Local Hindi TTS failed: " + type(error).__name__,
+            }
 
     def _select_voice_on_engine(self, engine, text):
         try:

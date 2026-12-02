@@ -400,6 +400,16 @@ class VoiceController:
         self._log("TTS HANDOFF: physical microphone is already released.")
         self._log("TTS HANDOFF BEGIN")
         result = self.speak(message)
+        if isinstance(result, dict):
+            self._log(
+                "TTS HANDOFF RESULT: success=%s stage=%s output=%s audible_verified=%s"
+                % (
+                    bool(result.get("success")),
+                    str(result.get("stage") or "unknown"),
+                    str(result.get("audio_output_status") or "not_reported"),
+                    bool(result.get("audible_output_verified", False)),
+                )
+            )
         self._log("TTS HANDOFF END")
 
         if self.running:

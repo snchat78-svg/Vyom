@@ -187,3 +187,15 @@ unexpected sensitive output in a report that may later be shared for review.
 ## Report-write integrity
 
 The collector serializes the report before touching the final destination, writes it to a uniquely named temporary file in the same directory, then atomically replaces an existing report or moves the first report into place. Temporary output is cleaned in a finally block. If staging or replacement fails, the previous completed report is preserved and the collector exits with an error rather than leaving a partially written JSON file at the final path. This improves file integrity only; it does not authenticate user-entered evidence.
+
+
+## Voice log retest — audible output, wake recognition and recovery gate
+
+For the next package-matched physical-device run, include these focused checks before signing off:
+
+1. Start voice mode and confirm the startup greeting is audible. Run `audio test`; report separately whether the Windows tone, English SAPI prompt and Hindi prompt can be heard. A successful API return is not proof of physical audibility.
+2. Say **“व्योम”** / **“Vyom”** several times at normal speaking volume. The wake recognizer now tries Hindi first and English second on the same captured utterance when needed. Confirm that a real wake activates voice mode and unrelated words such as “Vivo” do not.
+3. Test the recovery prompt. A restored old recovery marker deliberately pauses all computer actions because the original mission plan is not available after restart. Say **“रहने दो”** only to cancel that old mission without replay; say **“हो गया”** only if you independently confirmed that the old action already happened. Do not expect Chrome, Calculator, file opening or other computer actions to run until this safety lock is explicitly resolved.
+4. After the lock is resolved, retest `Chrome kholo`, `Google Chrome kholo`, `Calculator kholo`, and one existing file/folder task. Verify the target window actually appears and record the observed result; never mark the action successful from the speech transcript alone.
+
+The Windows Hindi eSpeak WAV route now returns a failure when playback fails, allowing the existing Windows SAPI backup to speak rather than treating a direct eSpeak process exit as proof of audible output. If Hindi SAPI is absent, the backup may use the currently selected Windows voice and its Hindi pronunciation may be limited. Physical audibility still requires the user's report.

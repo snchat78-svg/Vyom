@@ -312,18 +312,20 @@ def _recovery_confirmation_response(command, recovery, metadata=None):
             messages = {
                 "english": (
                     "A recovery marker from the previous Vyom session was found, but the original mission plan "
-                    "was intentionally not stored. Vyom cannot safely retry it after restart. Check the current "
-                    "window, then reply 'already happened' only if confirmed, or 'cancel recovery' to stop without replay."
+                    "was intentionally not stored. Vyom cannot safely retry it after restart. New computer actions stay paused until you resolve this. "
+                    "Check the current window, then reply 'already happened' only if confirmed, or 'cancel recovery' to stop without replay."
                 ),
                 "hindi": (
                     "पिछले Vyom session का recovery marker मिला है, लेकिन सुरक्षा के लिए पुराना mission plan सेव नहीं किया गया था। "
-                    "Restart के बाद Vyom इसे सुरक्षित रूप से retry नहीं कर सकता। Current window जाँचें; पुष्टि होने पर ही "
-                    "'हो गया' कहें, या बिना replay रोकने के लिए 'रहने दो' कहें।"
+                    "Restart के बाद Vyom इसे सुरक्षित रूप से retry नहीं कर सकता। इसलिए नए computer actions रुके हैं। "
+                    "Current window जाँचें; पुराना action सच में हो चुका हो तभी 'हो गया' कहें, अन्यथा इसे बिना replay हटाकर "
+                    "नए काम शुरू करने के लिए 'रहने दो' कहें।"
                 ),
                 "hinglish": (
                     "Pichhle Vyom session ka recovery marker mila, lekin safety ke liye original mission plan save nahi tha. "
-                    "Restart ke baad Vyom isse safely retry nahi kar sakta. Current window check karein; confirm ho tabhi "
-                    "'ho gaya' bolein, ya bina replay rokne ke liye 'rehne do' bolein."
+                    "Restart ke baad Vyom isse safely retry nahi kar sakta, isliye naye computer actions pause hain. "
+                    "Current window check karein; purana action sach mein hua ho tabhi 'ho gaya' bolein. Warna bina replay "
+                    "recovery hatakar naye kaam shuru karne ke liye 'rehne do' bolein."
                 ),
             }
         response = _structured_response(
