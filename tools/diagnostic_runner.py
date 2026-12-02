@@ -289,13 +289,28 @@ def _report_directory() -> Optional[Path]:
         Path(tempfile.gettempdir()) / "VyomDiagnostics",
     ]
     for candidate in candidates:
+        probe_path: Optional[Path] = None
         try:
             candidate.mkdir(parents=True, exist_ok=True)
-            probe = candidate / ".vyom_diagnostic_write_test"
-            probe.write_text("ok", encoding="utf-8")
-            probe.unlink()
+            # Use exclusive, collision-resistant creation. A fixed probe name
+            # could overwrite/delete a user's file or race another diagnostics run.
+            with tempfile.NamedTemporaryFile(
+                mode="w",
+                encoding="utf-8",
+                dir=str(candidate),
+                prefix=".vyom_diagnostic_write_test_",
+                delete=False,
+            ) as probe:
+                probe_path = Path(probe.name)
+                probe.write("ok")
+            probe_path.unlink()
             return candidate
         except OSError:
+            if probe_path is not None:
+                try:
+                    probe_path.unlink()
+                except OSError:
+                    pass
             continue
     return None
 

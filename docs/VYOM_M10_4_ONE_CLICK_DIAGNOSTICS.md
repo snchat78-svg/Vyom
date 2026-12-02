@@ -32,3 +32,8 @@ This is an environment diagnostic and evidence helper, not an independent examin
 Manual observations are user-entered and explicitly marked as not independently verified. Device compatibility and automated check results do not clear the M10.4 release gate. Share the JSON report for review; do not change a not_run or fail result to pass without rerunning the actual test.
 
 M10.4 remains active until supported-device evidence and manual failures are reviewed and remediated. M10.5 must not start based on a green CI run or diagnostic report alone.
+
+
+## Safe writable-folder probe
+
+Before saving diagnostics, Vyom verifies the report directory using a uniquely named, exclusively created temporary file inside that directory. It closes and removes only the file created by that check. A pre-existing file named `.vyom_diagnostic_write_test` is left untouched, and concurrent diagnostics runs do not share a fixed probe filename.

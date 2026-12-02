@@ -104,3 +104,25 @@ def test_manual_pass_fail_and_block_require_a_usable_non_sensitive_note():
     assert evidence[3]["status"] == "pass"
     assert evidence[3]["note"] == "Observed the correct foreground window and title."
     assert any("required for pass/fail/block" in prompt for prompt in prompts)
+
+
+
+def test_report_directory_probe_does_not_overwrite_a_preexisting_user_file(
+    monkeypatch, tmp_path
+):
+    home = tmp_path / "home"
+    report_directory = home / "Documents" / "VyomDiagnostics"
+    report_directory.mkdir(parents=True)
+    preexisting_probe_name = report_directory / ".vyom_diagnostic_write_test"
+    preexisting_probe_name.write_text("keep this user's file", encoding="utf-8")
+
+    monkeypatch.setattr(diagnostic_runner.Path, "home", lambda: home)
+    monkeypatch.setattr(
+        diagnostic_runner.tempfile, "gettempdir", lambda: str(tmp_path / "fallback")
+    )
+
+    selected = diagnostic_runner._report_directory()
+
+    assert selected == report_directory
+    assert preexisting_probe_name.read_text(encoding="utf-8") == "keep this user's file"
+    assert list(report_directory.glob(".vyom_diagnostic_write_test_*")) == []

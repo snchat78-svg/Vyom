@@ -403,3 +403,14 @@ This is the authoritative phase register for continuing work across chats. Read 
 - **Strict sequence unchanged:** M10.5 files/folders/Office remains NOT STARTED; M10.6 continuous local screen observation remains NOT STARTED and downstream of both M10.4 and M10.5. No device acceptance is inferred from CI.
 - No root `WORK_LOG.md` exists; the canonical state, checkpoints, roadmap, and acceptance guides remain the progress record.
 - **Next single action:** after the exact-HEAD workflow completes successfully and produces its package, run that package on the actual supported Windows PC and return `M10_4_preflight.json`, `Vyom_Diagnostic_*.json`, and `M10_4_target_device_evidence.json` for review.
+
+
+## M10.4 — Collision-safe diagnostic report-directory probe (2026-12-02; exact-SHA CI pending)
+
+- Fixed a data-loss/race risk in `tools/diagnostic_runner.py`: the writable-directory check previously wrote to and deleted the fixed path `.vyom_diagnostic_write_test`. If a user already had that filename, the probe could overwrite and delete it; simultaneous diagnostics runs also shared the same path.
+- The probe now uses `tempfile.NamedTemporaryFile(delete=False)` with exclusive, collision-resistant creation inside the candidate directory, closes it before unlinking (Windows-compatible), and only attempts cleanup of its own generated path.
+- Added a regression test that pre-creates the old fixed-name file and asserts its contents survive, while no generated probe files remain. Updated the one-click diagnostics guide.
+- Parent HEAD `a47b3ebf7c9b4fa1d791510f566aebdaf0249c40` exact-SHA [Actions run #716](https://github.com/snchat78-svg/Vyom/actions/runs/46810051524) completed **SUCCESS** on `updated`: **554 passed, 4 warnings, 54 subtests**; M10.2 synthetic report **15/15**; M10.3 regression threshold gate passed; syntax/import, clean build, EXE verification, CI-host harmless launch smoke and all five artifact uploads passed. Target package artifact [15570567104](https://github.com/snchat78-svg/Vyom/actions/runs/46810051524/artifacts/15570567104) was uploaded. CI-host success is not physical-device acceptance.
+- The new change is limited to diagnostics report-directory selection. It does not change runtime action policy, paid/cloud settings, screen observation, or release criteria.
+- **M10.4 remains ACTIVE / BLOCKED** until a fresh package-matched preflight, diagnostics and complete manual evidence from the supported physical Windows PC are returned and reviewed; the older report remains 2 PASS / 7 FAIL with most failure notes blank. M10.5 remains NOT STARTED; M10.6 remains NOT STARTED.
+- **Next single action:** after this new exact-HEAD workflow succeeds and its target package is produced, run that package on the supported Windows PC and return `M10_4_preflight.json`, `Vyom_Diagnostic_*.json`, and `M10_4_target_device_evidence.json`.
