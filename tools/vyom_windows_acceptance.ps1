@@ -173,8 +173,7 @@ $launch = [ordered]@{
     status = "not_attempted"
     exit_code = $null
     goodbye_detected = $false
-    stdout_excerpt = ""
-    stderr_excerpt = ""
+    error_type = $null
 }
 if ($AttemptLaunchSmokeTest) {
     if (-not $osSupported) {
@@ -213,11 +212,9 @@ if ($AttemptLaunchSmokeTest) {
                 if ($scriptExitCode -eq 0) { $scriptExitCode = 1 }
             } else {
                 $stdoutText = [string]$stdoutTask.Result
-                $stderrText = [string]$stderrTask.Result
+                $null = $stderrTask.Result
                 $launch.exit_code = [int]$process.ExitCode
                 $launch.goodbye_detected = ($stdoutText -match "Vyom\s*:\s*Goodbye")
-                $launch.stdout_excerpt = $stdoutText.Substring(0, [math]::Min(800, $stdoutText.Length))
-                $launch.stderr_excerpt = $stderrText.Substring(0, [math]::Min(400, $stderrText.Length))
                 if ($process.ExitCode -eq 0 -and $launch.goodbye_detected) {
                     $launch.status = "pass"
                 } else {
@@ -227,7 +224,7 @@ if ($AttemptLaunchSmokeTest) {
             }
         } catch {
             $launch.status = "launch_error"
-            $launch.stderr_excerpt = $_.Exception.GetType().Name
+            $launch.error_type = $_.Exception.GetType().Name
             if ($scriptExitCode -eq 0) { $scriptExitCode = 1 }
         } finally {
             if ($null -ne $process) { $process.Dispose() }

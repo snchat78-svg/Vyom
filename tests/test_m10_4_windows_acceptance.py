@@ -117,3 +117,18 @@ def test_m10_4_manual_status_requires_usable_non_sensitive_observation():
     assert "([string]::IsNullOrWhiteSpace($enteredNote) -or $noteWasRedacted)" in manual_collection
     assert '$item.status = "not_run"' in manual_collection
     assert "usable non-sensitive observation is required" in manual_collection
+
+
+
+def test_m10_4_launch_smoke_report_does_not_persist_raw_process_output():
+    assert "stdout_excerpt" not in SCRIPT
+    assert "stderr_excerpt" not in SCRIPT
+    assert "error_type = $null" in SCRIPT
+    assert "$launch.error_type = $_.Exception.GetType().Name" in SCRIPT
+    assert "$null = $stderrTask.Result" in SCRIPT
+    assert "goodbye_detected = $false" in SCRIPT
+
+    acceptance = (
+        ROOT / "docs" / "VYOM_M10_4_WINDOWS_ACCEPTANCE.md"
+    ).read_text(encoding="utf-8")
+    assert "Neither stream is copied into the JSON report" in acceptance

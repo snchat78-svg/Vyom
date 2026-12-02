@@ -163,3 +163,13 @@ A manual `pass`, `fail`, or `block` is recorded only when its accompanying obser
 - **Strict sequence:** M10.5 files/folders/Office remains NOT STARTED; M10.6 continuous local screen sharing remains NOT STARTED and downstream of M10.4 and M10.5.
 - **Next single action:** use the run #711 package and return the three reports above for review. Only after resolving/retesting the actual-device blockers can M10.4 exit and M10.5 begin.
 
+
+
+## Launch-smoke output privacy
+
+The harmless launch/clean-exit smoke reads stdout only in process memory to
+detect the expected Vyom goodbye marker. Stderr is drained so a full pipe cannot
+stall the process, but neither stdout nor stderr text is copied into the JSON
+report. The report keeps only the smoke status, exit code, goodbye boolean and
+exception type. This avoids persisting arbitrary startup logs, local paths or
+unexpected sensitive output in a report that may later be shared for review.

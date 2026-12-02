@@ -27,7 +27,7 @@ checks that package_manifest.json names the source commit and workflow run and
 that its expected SHA-256 matches this exact Vyom.exe. A missing or mismatched
 manifest blocks launch. It does not record audio, click other apps, or modify
 your documents. It creates M10_4_preflight.json in this folder, including the
-source commit and expected/actual executable hashes.
+source commit and expected/actual executable hashes. The smoke report records only its status, exit code, goodbye marker and exception type; raw stdout/stderr text is not saved.
 
 IMPORTANT COMPATIBILITY GATE
 The current EXE uses the Python 3.11 runtime baseline, which supports Windows
