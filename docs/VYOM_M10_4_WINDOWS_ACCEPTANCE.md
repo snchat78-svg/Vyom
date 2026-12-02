@@ -169,7 +169,7 @@ A manual `pass`, `fail`, or `block` is recorded only when its accompanying obser
 
 The harmless launch/clean-exit smoke reads stdout only in process memory to
 detect the expected Vyom goodbye marker. Stderr is drained so a full pipe cannot
-stall the process, but neither stdout nor stderr text is copied into the JSON
-report. The report keeps only the smoke status, exit code, goodbye boolean and
+stall the process. Neither stream is copied into the JSON report. The report
+keeps only the smoke status, exit code, goodbye boolean and
 exception type. This avoids persisting arbitrary startup logs, local paths or
 unexpected sensitive output in a report that may later be shared for review.
