@@ -48,6 +48,12 @@ def test_hindi_text_prefers_indian_english_over_us_english_when_hindi_is_absent(
 
 def test_local_espeak_fallback_uses_hindi_voice(monkeypatch):
     import subprocess
+    from types import SimpleNamespace
+    import voice.text_to_speech as tts_module
+
+    # This test covers the non-Windows direct eSpeak route. Windows must use
+    # the validated WAV + winsound path and is covered by dedicated tests.
+    monkeypatch.setattr(tts_module, "os", SimpleNamespace(name="posix"))
 
     tts = TextToSpeech.__new__(TextToSpeech)
     tts.debug = False
