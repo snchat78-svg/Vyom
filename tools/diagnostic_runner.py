@@ -150,6 +150,67 @@ def _system_facts() -> dict:
     }
 
 
+def _package_provenance(executable_info: dict) -> dict:
+    """Check the adjacent M10.4 package manifest against the running EXE.
+
+    The manifest is a packaging consistency marker, not a digital signature.
+    """
+    if not bool(getattr(sys, "frozen", False)):
+        return {"status": "not_applicable", "reason": "not_running_as_packaged_executable"}
+
+    executable = Path(sys.executable)
+    manifest_path = executable.parent / "package_manifest.json"
+    result = {
+        "status": "unavailable",
+        "manifest_present": manifest_path.is_file(),
+        "authenticity": "unsigned_manifest_not_a_digital_signature",
+    }
+    if not result["manifest_present"]:
+        result["reason"] = "package_manifest_missing"
+        return result
+
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        result["reason"] = "package_manifest_unreadable_or_invalid_json"
+        return result
+    if not isinstance(manifest, dict):
+        result["reason"] = "package_manifest_invalid_shape"
+        return result
+
+    source_commit = manifest.get("source_commit")
+    workflow_run_id = manifest.get("workflow_run_id")
+    expected_hash = manifest.get("exe_sha256")
+    actual_hash = executable_info.get("sha256")
+    valid_metadata = (
+        manifest.get("schema_version") == 1
+        and manifest.get("phase_id") == "M10.4"
+        and manifest.get("exe_file") == executable.name
+        and isinstance(source_commit, str)
+        and re.fullmatch(r"[0-9a-fA-F]{40}", source_commit) is not None
+        and str(workflow_run_id or "").isdigit()
+        and int(workflow_run_id) > 0
+        and isinstance(expected_hash, str)
+        and re.fullmatch(r"[0-9a-fA-F]{64}", expected_hash) is not None
+        and isinstance(actual_hash, str)
+    )
+    if not valid_metadata:
+        result["reason"] = "package_manifest_metadata_invalid_or_exe_hash_unavailable"
+        return result
+    if expected_hash.lower() != actual_hash.lower():
+        result["status"] = "mismatch"
+        result["reason"] = "running_executable_sha256_does_not_match_manifest"
+        return result
+
+    result.update({
+        "status": "matched",
+        "source_commit": source_commit.lower(),
+        "workflow_run_id": int(workflow_run_id),
+        "exe_sha256": actual_hash.lower(),
+    })
+    return result
+
+
 def collect_automated_diagnostics() -> tuple[dict, list[dict]]:
     device = _system_facts()
     checks = []
@@ -243,7 +304,12 @@ def collect_automated_diagnostics() -> tuple[dict, list[dict]]:
     except OSError:
         executable_info["hash_status"] = "unavailable"
 
-    return {"device": device, "executable": executable_info}, checks
+    package_provenance = _package_provenance(executable_info)
+    return {
+        "device": device,
+        "executable": executable_info,
+        "package_provenance": package_provenance,
+    }, checks
 
 
 def _collect_manual_acceptance(input_func: Callable[[str], str]) -> list[dict]:
@@ -379,6 +445,7 @@ def run_diagnostics(
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "device": facts["device"],
         "executable": facts["executable"],
+        "package_provenance": facts["package_provenance"],
         "automated_checks": checks,
         "manual_acceptance": manual,
         "manual_status_counts": counts,
@@ -389,6 +456,7 @@ def run_diagnostics(
             "Screen, UI grounding, multi-step, verification, offline-answer, memory, and stability checks require real-device manual testing.",
             "No network requests, AI model downloads, app launches, clicks, audio recordings, or system-setting changes are performed.",
             "A diagnostic PASS is not M10.4 release acceptance; the evidence still requires review.",
+            "The adjacent package manifest is unsigned and only checks consistency with the running executable hash; it is not a digital signature.",
         ],
     }
 

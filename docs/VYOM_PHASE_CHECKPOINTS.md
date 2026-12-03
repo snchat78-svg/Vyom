@@ -426,3 +426,13 @@ This file is the hand-off record across conversations. The repository code and C
 - Fix: explicitly isolate that unit test to the non-Windows direct-process branch by replacing the module's OS-name view with `posix`. Dedicated Windows tests continue to cover valid WAV playback, invalid WAV rejection, and SAPI fallback after WAV playback failure. Runtime code and safety behavior are unchanged.
 - Focused and exact-HEAD full CI are pending for this correction. M10.4 remains **ACTIVE / BLOCKED** pending fresh package-matched preflight, diagnostics and complete reviewed evidence from the supported physical Windows PC. M10.5 and M10.6 remain NOT STARTED.
 - **Next single action:** verify the focused TTS tests and exact-HEAD Actions run for this test-only correction; if green, run that exact package on the supported Windows PC and return the three M10.4 JSON reports.
+
+
+## M10.4 — Bind one-click diagnostics to the exact packaged executable (2026-12-03)
+
+- Live updated HEAD verified as 33236b3e34c42f9b9182b668808f1c3e44f99b7c; its exact-SHA Actions run [#726](https://github.com/snchat78-svg/Vyom/actions/runs/47030544472) completed SUCCESS. The build, full test suite, M10.2/M10.3 gates, EXE verification, CI-host smoke and target-package upload all passed. This is CI-host evidence only, not target-device acceptance.
+- Added package-provenance metadata to the one-click diagnostics JSON. When running as a frozen EXE, it reads only the adjacent package_manifest.json, validates the M10.4 schema/source SHA/run ID/name/hash fields, and compares the manifest hash with the already-computed running EXE SHA-256. Missing, malformed or mismatched manifests remain explicitly unavailable/mismatch; source mode reports not_applicable.
+- The report labels the manifest unsigned and explicitly says it is not a digital signature. No network, app launch, click, audio capture, extra observer, or paid provider was added.
+- Added regressions for matching package, hash mismatch, missing manifest, and source-mode behavior. Focused tests and the new exact-HEAD CI are pending.
+- **M10.4 remains ACTIVE / BLOCKED** until the supported physical Windows PC runs the exact package and returns package-matched preflight, diagnostic and complete manual evidence for review. M10.5 and M10.6 remain NOT STARTED.
+- **Next single action:** validate these focused regressions and the exact-HEAD workflow, then run the exact artifact on the supported Windows PC and return the three M10.4 JSON reports.

@@ -231,3 +231,60 @@ def test_run_diagnostics_handles_report_serialization_failure_without_crashing(
     assert result["report_write_status"] == "failed"
     assert any("Could not save the diagnostic report" in message for message in messages)
     assert list(tmp_path.glob("Vyom_Diagnostic_*.json")) == []
+
+
+def test_package_provenance_matches_adjacent_manifest_to_running_executable(
+    monkeypatch, tmp_path
+):
+    import hashlib
+    executable = tmp_path / "Vyom.exe"
+    executable.write_bytes(b"packaged executable bytes")
+    digest = hashlib.sha256(executable.read_bytes()).hexdigest()
+    manifest = {
+        "schema_version": 1, "phase_id": "M10.4",
+        "source_commit": "a" * 40, "workflow_run_id": 47030544472,
+        "exe_file": "Vyom.exe", "exe_sha256": digest,
+    }
+    (tmp_path / "package_manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    monkeypatch.setattr(diagnostic_runner.sys, "frozen", True, raising=False)
+    monkeypatch.setattr(diagnostic_runner.sys, "executable", str(executable))
+    result = diagnostic_runner._package_provenance({"sha256": digest})
+    assert result["status"] == "matched"
+    assert result["source_commit"] == "a" * 40
+    assert result["workflow_run_id"] == 47030544472
+    assert result["authenticity"] == "unsigned_manifest_not_a_digital_signature"
+
+
+def test_package_provenance_rejects_executable_hash_mismatch(monkeypatch, tmp_path):
+    executable = tmp_path / "Vyom.exe"
+    executable.write_bytes(b"actual executable")
+    manifest = {
+        "schema_version": 1, "phase_id": "M10.4",
+        "source_commit": "b" * 40, "workflow_run_id": 42,
+        "exe_file": "Vyom.exe", "exe_sha256": "0" * 64,
+    }
+    (tmp_path / "package_manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    monkeypatch.setattr(diagnostic_runner.sys, "frozen", True, raising=False)
+    monkeypatch.setattr(diagnostic_runner.sys, "executable", str(executable))
+    result = diagnostic_runner._package_provenance({"sha256": "1" * 64})
+    assert result["status"] == "mismatch"
+    assert "source_commit" not in result
+
+
+def test_package_provenance_is_not_applicable_to_source_mode(monkeypatch):
+    monkeypatch.setattr(diagnostic_runner.sys, "frozen", False, raising=False)
+    result = diagnostic_runner._package_provenance({"sha256": "a" * 64})
+    assert result == {
+        "status": "not_applicable",
+        "reason": "not_running_as_packaged_executable",
+    }
+
+
+def test_package_provenance_reports_missing_manifest_without_guessing(monkeypatch, tmp_path):
+    executable = tmp_path / "Vyom.exe"
+    executable.write_bytes(b"exe")
+    monkeypatch.setattr(diagnostic_runner.sys, "frozen", True, raising=False)
+    monkeypatch.setattr(diagnostic_runner.sys, "executable", str(executable))
+    result = diagnostic_runner._package_provenance({"sha256": "a" * 64})
+    assert result["status"] == "unavailable"
+    assert result["reason"] == "package_manifest_missing"
