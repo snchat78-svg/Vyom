@@ -521,3 +521,13 @@ This is the authoritative phase register for continuing work across chats. Read 
 - Corrected the fixture to provide the complete system-facts contract, including OS/version, architecture, Python implementation/version, frozen-executable flag and memory data. Runtime behavior is unchanged.
 - **M10.4 remains ACTIVE / BLOCKED** pending a new exact-SHA focused/full CI and fresh package-matched evidence from the supported physical Windows PC. M10.5 and M10.6 remain NOT STARTED.
 - **Next single action:** validate the corrected focused regression and full exact-HEAD workflow, then use only its exact package for target-device preflight and acceptance evidence.
+
+
+## M10.4 — Bound local package-manifest parsing and verify the exact build (2026-12-03)
+
+- Starting from live `updated` HEAD `d4ec783a291f491fd17873008250b84474b945c2`. Exact-SHA [Actions run #729](https://github.com/snchat78-svg/Vyom/actions/runs/47034339844) completed SUCCESS: focused M10.4 tests **67 passed, 4 warnings, 24 subtests**; complete suite **573 passed, 4 warnings, 54 subtests**. M10.2/M10.3 gates, EXE verification, CI-host smoke, and target-device package upload also passed.
+- Added a strict 16 KiB maximum for the adjacent `package_manifest.json` read in one-click diagnostics. The reader consumes at most the configured limit plus one byte, reports an oversized manifest as unavailable, and does not parse unbounded local metadata. This is a local-only defensive bound; the manifest remains unsigned and is not a digital signature.
+- Added a regression proving oversized manifest data is rejected with `package_manifest_too_large`. No network, app launch, click, audio capture, new observer, paid provider, or phase transition was introduced.
+- The exact build produced `Vyom_M10_4_Target_Device_Package` (about 49 MiB) and `Vyom_EXE`; both artifacts belong to run #729 and source SHA `d4ec783a291f491fd17873008250b84474b945c2`. CI-host preflight explicitly recorded all 10 manual checks as `not_run`; this is not target-device evidence.
+- **M10.4 remains ACTIVE / BLOCKED** until the exact package is run on the supported physical Windows PC and its package-matched preflight, diagnostic and complete manual reports are reviewed. M10.5 and M10.6 remain NOT STARTED.
+- **Next single action:** use the exact run #729 target-device package on the supported Windows PC and attach the three generated M10.4 JSON reports for review.

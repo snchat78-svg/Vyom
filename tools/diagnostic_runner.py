@@ -20,6 +20,9 @@ from pathlib import Path
 from typing import Callable, Optional
 
 
+MAX_PACKAGE_MANIFEST_BYTES = 16 * 1024
+
+
 MANUAL_CHECKS = (
     ("screen_observation", "Read-only screen/UI observation",
      "Verify Vyom identifies the active window and visible controls without clicking."),
@@ -170,7 +173,12 @@ def _package_provenance(executable_info: dict) -> dict:
         return result
 
     try:
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        with manifest_path.open("rb") as manifest_file:
+            manifest_bytes = manifest_file.read(MAX_PACKAGE_MANIFEST_BYTES + 1)
+        if len(manifest_bytes) > MAX_PACKAGE_MANIFEST_BYTES:
+            result["reason"] = "package_manifest_too_large"
+            return result
+        manifest = json.loads(manifest_bytes.decode("utf-8"))
     except (OSError, UnicodeError, json.JSONDecodeError):
         result["reason"] = "package_manifest_unreadable_or_invalid_json"
         return result

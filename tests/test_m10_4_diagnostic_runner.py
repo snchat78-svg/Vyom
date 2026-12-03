@@ -294,6 +294,22 @@ def test_package_provenance_reports_missing_manifest_without_guessing(monkeypatc
     assert result["reason"] == "package_manifest_missing"
 
 
+def test_package_provenance_rejects_manifest_larger_than_bounded_read(
+    monkeypatch, tmp_path
+):
+    executable = tmp_path / "Vyom.exe"
+    executable.write_bytes(b"exe")
+    manifest_path = tmp_path / "package_manifest.json"
+    manifest_path.write_bytes(
+        b" " * (diagnostic_runner.MAX_PACKAGE_MANIFEST_BYTES + 1)
+    )
+    monkeypatch.setattr(diagnostic_runner.sys, "frozen", True, raising=False)
+    monkeypatch.setattr(diagnostic_runner.sys, "executable", str(executable))
+    result = diagnostic_runner._package_provenance({"sha256": "a" * 64})
+    assert result["status"] == "unavailable"
+    assert result["reason"] == "package_manifest_too_large"
+
+
 @pytest.mark.parametrize(
     ("schema_version", "workflow_run_id"),
     [(True, 7), (1, "9" * 5000)],
