@@ -552,6 +552,13 @@ class ResponseEngine:
                 or quality.get("sufficient") is False
             )
             # Set this before every early return, including source conflicts.
+            answer_chars = len(str(lookup.get("answer") or "").strip())
+            log("[KNOWLEDGE] RESPONSE CHECK: status=%s success=%s answer_chars=%d source_count=%d" % (
+                answer_status or "unknown",
+                bool(lookup.get("success")),
+                answer_chars,
+                len(sources),
+            ))
             self.last_knowledge_outcome = {
                 "answer_status": answer_status or "unknown",
                 "reason": str(lookup.get("reason") or "")[:120],

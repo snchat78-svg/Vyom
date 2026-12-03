@@ -1357,11 +1357,10 @@ class AutonomousAgent:
             "retry", "try again", "again", "dobara", "fir se", "phir se",
             "ek baar aur", "फिर से", "दोबारा", "पुनः", "पुनः प्रयास",
         )
-        if (
-            any(phrase in value for phrase in no_effect_phrases)
-            and any(phrase in value for phrase in retry_phrases)
-        ):
-            return "retry"
+        if any(phrase in value for phrase in no_effect_phrases):
+            if any(phrase in value for phrase in retry_phrases):
+                return "retry"
+            return "not_applied"
 
         already_applied_phrases = (
             "already happened", "it happened", "already sent", "sent already",
@@ -1407,6 +1406,24 @@ class AutonomousAgent:
             }
 
         if lock.get("runtime_record_available") is False:
+            if kind == "not_applied":
+                # The plan is deliberately not restored after restart. A clear
+                # user statement that the uncertain action did not happen may
+                # dismiss the stale blocker, but it must never authorize replay.
+                resolved = self.mission_runtime.resolve_uncertain_outcome("cancelled")
+                self.active = False
+                self.context.mark_failed()
+                return {
+                    "handled": True,
+                    "kind": "not_applied_cancelled" if resolved else "unclear",
+                    "stage": "recovery_cancelled" if resolved else "recovery_confirmation_required",
+                    "success": False,
+                    "resolution": (
+                        "user_confirmed_not_applied_cancelled_without_replay"
+                        if resolved else "unresolved"
+                    ),
+                    "retry_performed": False,
+                }
             return {
                 "handled": True,
                 "kind": "restart_retry_unavailable",

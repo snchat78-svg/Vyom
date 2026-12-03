@@ -365,6 +365,36 @@ def _recovery_confirmation_response(command, recovery, metadata=None):
         response["error_category"] = "uncertain_action_outcome"
         return response
 
+    if kind == "not_applied_cancelled":
+        messages = {
+            "english": (
+                "You confirmed the previous action did not happen. Because its original plan was not restored after restart, "
+                "I closed that old mission without replaying it. No old action was retried; you can give me a new command now. "
+                "This is your confirmation, not an independently verified result."
+            ),
+            "hindi": (
+                "आपने बताया कि पिछला action नहीं हुआ था। Restart के बाद उसका पुराना plan उपलब्ध नहीं है, इसलिए मैंने उस पुराने mission को "
+                "बिना दोबारा चलाए बंद कर दिया है। कोई पुराना action retry नहीं किया गया। अब आप नया command दे सकते हैं। "
+                "यह आपकी पुष्टि है, system द्वारा स्वतंत्र verification नहीं।"
+            ),
+            "hinglish": (
+                "Aapne bataya ki pichhla action nahi hua tha. Restart ke baad uska original plan available nahi hai, "
+                "isliye maine purana mission bina replay kiye band kar diya. Koi purana action retry nahi hua. "
+                "Ab aap naya command de sakte hain. Ye aapki confirmation hai, system-verified result nahi."
+            ),
+        }
+        response = _structured_response(
+            messages[language], success=False, stage="recovery_cancelled",
+            status="cancelled",
+            result={
+                "resolution": "user_confirmed_not_applied_cancelled_without_replay",
+                "retry_performed": False,
+            },
+        )
+        response["resolution"] = "user_confirmed_not_applied_cancelled_without_replay"
+        response["retry_performed"] = False
+        return response
+
     if kind == "already_applied":
         messages = {
             "english": "Thanks for confirming. I will not repeat that action. The previous mission is stopped; this is user-confirmed, not machine-verified.",

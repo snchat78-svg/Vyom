@@ -79,6 +79,31 @@ class ResponseEngineModelBudgetTests(unittest.TestCase):
         self.assertEqual(gateway.chat_calls, 0)
         self.assertEqual(gateway.availability_calls, 0)
 
+    def test_voice_hindi_question_uses_original_devanagari_and_returns_sourced_answer(self):
+        gateway = FakeModelGateway()
+        knowledge = FakeKnowledge()
+        engine = ResponseEngine(model_gateway=gateway, knowledge_lookup=knowledge)
+        raw_question = "भारत की राजधानी क्या है"
+
+        result = engine.format(
+            command="bharat ki rajadhani kya hai",
+            result={"success": True, "stage": "conversation"},
+            intent={
+                "intent": "conversation",
+                "voice": {
+                    "raw_text": raw_question,
+                    "roman_text": "bharat ki rajadhani kya hai",
+                    "recognized_language": "hi-IN",
+                },
+            },
+        )
+
+        self.assertIn("नई दिल्ली", result)
+        self.assertIn("स्रोत:", result)
+        self.assertEqual(knowledge.calls, [(raw_question, "hi")])
+        self.assertEqual(engine.last_knowledge_outcome["answer_status"], "sourced_excerpt")
+        self.assertEqual(gateway.chat_calls, 0)
+
     def test_ordinary_conversation_defaults_to_hindi_without_model(self):
         gateway = FakeModelGateway()
         engine = ResponseEngine(model_gateway=gateway, knowledge_lookup=FakeKnowledge())

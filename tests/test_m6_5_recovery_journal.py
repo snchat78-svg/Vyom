@@ -1,6 +1,8 @@
 """M6.5 tests for durable, payload-free uncertain-action recovery markers."""
 import json
 
+import pytest
+
 from ai_core.autonomous_agent import AutonomousAgent
 from ai_core.mission_runtime import MissionRuntime
 
@@ -150,3 +152,50 @@ def test_recovery_cancel_accepts_the_romanizer_output_for_rahane_do():
     assert AutonomousAgent._recovery_confirmation_kind("rahane do") == "cancelled"
     assert AutonomousAgent._recovery_confirmation_kind("rehne do") == "cancelled"
     assert AutonomousAgent._recovery_confirmation_kind("रहने दो") == "cancelled"
+
+
+@pytest.mark.parametrize(
+    "utterance",
+    ["nahi hua", "nahin hua hai", "नहीं हुआ", "नहीं हुआ है"],
+)
+def test_recovery_parser_recognizes_no_effect_without_authorizing_retry(utterance):
+    assert AutonomousAgent._recovery_confirmation_kind(utterance) == "not_applied"
+
+
+def test_restart_no_effect_confirmation_clears_blocker_without_replay(tmp_path):
+    path = tmp_path / "recovery_state.json"
+    _mark_uncertain(MissionRuntime(), path)
+
+    agent = AutonomousAgent(max_steps=5)
+    agent.mission_runtime.configure_recovery_journal(path)
+    agent._observe_cycle = lambda **kwargs: (_ for _ in ()).throw(
+        AssertionError("a no-replay dismissal must not request a UI observation")
+    )
+
+    result = agent.handle_recovery_confirmation("nahin hua hai")
+
+    assert result["kind"] == "not_applied_cancelled"
+    assert result["resolution"] == "user_confirmed_not_applied_cancelled_without_replay"
+    assert result["retry_performed"] is False
+    assert result["stage"] == "recovery_cancelled"
+    assert agent.mission_runtime.snapshot()["replay_lock"] is None
+    assert not path.exists()
+    assert not any(
+        event.get("event") == "step_retry"
+        for event in agent.mission_runtime.history
+    )
+
+
+def test_no_effect_without_retry_does_not_clear_a_live_recoverable_plan(tmp_path):
+    runtime = _mark_uncertain(MissionRuntime(), tmp_path / "recovery_state.json")
+    agent = AutonomousAgent(max_steps=5)
+    agent.mission_runtime = runtime
+
+    result = agent.handle_recovery_confirmation("नहीं हुआ है")
+
+    assert result["kind"] == "unclear"
+    assert agent.mission_runtime.snapshot()["replay_lock"]["active"] is True
+    assert not any(
+        event.get("event") == "step_retry"
+        for event in agent.mission_runtime.history
+    )
