@@ -34,9 +34,9 @@ class SpeechToText:
 
     recovery_delay = 0.35
 
-    # English first: "Vyom" is a Latin proper name and Google often
-    # transliterates it more reliably with en-IN.
-    wake_languages = ("en-IN", "hi-IN")
+    # Hindi-first matches the user's normal speaking language. English is
+    # still tried on the same captured utterance when Hindi misses the wake word.
+    wake_languages = ("hi-IN", "en-IN")
 
     def __init__(self, preferred_language="hi-IN", fallback_language="en-IN", debug=True):
         self.recognizer = None
@@ -374,73 +374,83 @@ class SpeechToText:
         return False, ""
 
     def _recognize_wake(self, audio):
-        # One Google request is the normal path. Google alternatives are
-        # checked locally, so a single utterance does not require the user to
-        # repeat "Vyom". Hindi is used only as an automatic fallback when the
-        # first request fails at the network/recognition boundary.
+        """Try the configured local-language wake path, then its English fallback.
+
+        A non-empty but incorrect first transcript (for example Google's
+        "new" for the spoken name "Vyom") is not proof that the wake word was
+        absent. Therefore each configured language is checked until a wake
+        match is found; alternatives remain strict to avoid false activation.
+        """
         self._log("WAKE recognition cycle START")
+        attempts = []
+        languages = tuple(getattr(self, "wake_languages", ("hi-IN", "en-IN")))
 
-        first = self._recognize_one(audio, "en-IN", label="WAKE STT", show_all=True)
-        if first.get("status") == "device_error":
-            self._last_status = "device_error"
-            return first
-
-        candidates = list(first.get("alternatives") or [])
-        if first.get("text") and first.get("text") not in candidates:
-            candidates.insert(0, first.get("text"))
-
-        for index, text in enumerate(candidates):
-            matched, alias = self._wake_detected(
-                text, allow_fuzzy=(index == 0), strict=(index > 0)
+        for language in languages:
+            result = self._recognize_one(
+                audio, language, label="WAKE STT", show_all=True
             )
-            if matched:
-                self._last_raw_text = text
-                self._last_text = normalize_voice_text(text)
-                self._last_language = "en-IN"
+            attempts.append((language, result))
+            if result.get("status") == "device_error":
+                self._last_status = "device_error"
+                return result
+
+            candidates = list(result.get("alternatives") or [])
+            if result.get("text") and result.get("text") not in candidates:
+                candidates.insert(0, result.get("text"))
+
+            for index, candidate_text in enumerate(candidates):
+                matched, alias = self._wake_detected(
+                    candidate_text,
+                    allow_fuzzy=(index == 0),
+                    strict=(index > 0),
+                )
+                if not matched:
+                    continue
+
+                self._last_raw_text = candidate_text
+                self._last_text = normalize_voice_text(candidate_text)
+                self._last_language = language
                 self._last_status = "wake_detected"
                 self._log("WAKE WORD MATCHED: " + alias)
                 self._log("WAKE recognition cycle END: wake_detected")
                 return {
-                    "success": True, "text": text, "language": "en-IN",
-                    "status": "wake_detected", "wake_word": alias,
+                    "success": True,
+                    "text": candidate_text,
+                    "language": language,
+                    "status": "wake_detected",
+                    "wake_word": alias,
                 }
 
-        # If English recognition failed, try Hindi automatically. A clear
-        # non-wake transcript does not trigger a second network request.
-        if first.get("status") in {"network_error", "recognition_error", "unrecognized"}:
-            second = self._recognize_one(audio, "hi-IN", label="WAKE STT", show_all=True)
-            if second.get("status") == "device_error":
-                return second
-            candidates = list(second.get("alternatives") or [])
-            if second.get("text") and second.get("text") not in candidates:
-                candidates.insert(0, second.get("text"))
-            for index, text in enumerate(candidates):
-                matched, alias = self._wake_detected(
-                    text, allow_fuzzy=(index == 0), strict=(index > 0)
-                )
-                if matched:
-                    self._last_raw_text = text
-                    self._last_text = normalize_voice_text(text)
-                    self._last_language = "hi-IN"
-                    self._last_status = "wake_detected"
-                    self._log("WAKE WORD MATCHED: " + alias)
-                    self._log("WAKE recognition cycle END: wake_detected")
-                    return {
-                        "success": True, "text": text, "language": "hi-IN",
-                        "status": "wake_detected", "wake_word": alias,
-                    }
+        raw_text = ""
+        language = ""
+        message = ""
+        for attempted_language, result in reversed(attempts):
+            candidate = str(
+                result.get("raw_text") or result.get("text") or ""
+            ).strip()
+            if candidate:
+                raw_text = candidate
+                language = attempted_language
+                break
+        for _attempted_language, result in reversed(attempts):
+            if result.get("message"):
+                message = str(result.get("message") or "")
+                break
 
-        raw_text = str(first.get("raw_text") or first.get("text") or "").strip()
         text = normalize_voice_text(raw_text)
         self._last_raw_text = raw_text
         self._last_text = text
-        self._last_language = "en-IN" if text else ""
+        self._last_language = language if text else ""
         self._last_status = "wake_not_detected" if text else "unrecognized"
         status = self._last_status
         self._log("WAKE recognition cycle END: " + status)
         return {
-            "success": False, "text": text, "raw_text": raw_text, "language": self._last_language,
-            "status": status, "message": str(first.get("message", "") or ""),
+            "success": False,
+            "text": text,
+            "raw_text": raw_text,
+            "language": self._last_language,
+            "status": status,
+            "message": message,
         }
 
     def _recognize_command(self, audio):

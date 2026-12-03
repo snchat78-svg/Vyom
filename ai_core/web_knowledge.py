@@ -1748,21 +1748,41 @@ class WebKnowledge:
         # public fetch_text() transport boundary. Bad providers cannot stop fallback.
         try:
             collected: List[Dict[str, Any]] = []
-            for provider in self._providers[:self.MAX_PROVIDER_COUNT]:
+            configured_providers = self._providers[:self.MAX_PROVIDER_COUNT]
+            lookup_deadline = self._deadline
+            for provider_index, provider in enumerate(configured_providers):
                 if len(collected) >= self.MAX_TOTAL_PROVIDER_RESULTS:
                     break
-                if self._deadline is not None and time.monotonic() >= self._deadline:
+                now = time.monotonic()
+                if lookup_deadline is not None and now >= lookup_deadline:
                     break
+
+                # Share the remaining lookup time across providers not yet
+                # attempted. A slow first provider (for example Wikipedia DNS)
+                # must not consume the whole deadline and starve DuckDuckGo.
+                # Providers still use the same bounded fetch transport, but
+                # each receives its own deadline slice.
+                if lookup_deadline is not None:
+                    providers_remaining = len(configured_providers) - provider_index
+                    remaining_budget = max(0.0, lookup_deadline - now)
+                    provider_deadline = min(
+                        lookup_deadline,
+                        now + remaining_budget / max(1, providers_remaining),
+                    )
+                    self._deadline = provider_deadline
+
                 self._active_provider_name = provider.name
                 try:
                     provider_output = provider.retrieve(self, tuple(variants[:2]), preferred)
                 except Exception as error:
                     # Never log query contents, source URLs or response bodies.
                     self._record_provider_diagnostic(provider.name, "provider_call", error)
-                    continue
+                    provider_output = None
                 finally:
                     self._active_provider_name = None
-                if self._deadline is not None and time.monotonic() >= self._deadline:
+                    self._deadline = lookup_deadline
+
+                if lookup_deadline is not None and time.monotonic() >= lookup_deadline:
                     break
                 candidates = self._provider_values(
                     provider_output,

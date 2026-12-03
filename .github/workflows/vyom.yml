@@ -192,6 +192,7 @@ jobs:
               "tools/universal_app_launcher.py",
               "tools/universal_resolver.py",
               "tools/vyom_benchmark_runner.py",
+              "tools/diagnostic_runner.py",
 
               # MEMORY
               "memory/selection_manager.py",
@@ -244,6 +245,7 @@ jobs:
               "tests/test_m10_1_benchmark_corpus.py",
               "tests/test_m10_2_metrics_runner.py",
               "tests/test_m10_4_windows_acceptance.py",
+              "tests/test_m10_4_diagnostic_runner.py",
               "tests/fixtures/m10_1_vyom_benchmark_corpus.json",
               "tests/fixtures/m10_2_stub_observations.json"
           )
@@ -307,11 +309,25 @@ jobs:
 
 
       # ======================================================
-      # 10. COMPLETE PYTEST
+      # 10. FOCUSED M10.4 + COMPLETE PYTEST
       #
       # IMPORTANT:
       # EXE IS NOT CREATED IF ANY TEST FAILS.
       # ======================================================
+
+      - name: Run focused M10.4 regression tests
+        shell: powershell
+        run: |
+
+          python -m pytest -q             tests/test_m10_4_diagnostic_runner.py             tests/test_m10_4_semantic_diction_contract.py             tests/test_m10_4_voice_windows_log_fixes.py             tests/test_m10_4_windows_acceptance.py             tests/test_tts_voice_selection.py
+
+          if ($LASTEXITCODE -ne 0) {
+              Write-Error "Focused M10.4 regression tests failed. EXE build stopped."
+              exit 1
+          }
+
+          Write-Host "FOCUSED M10.4 REGRESSION TESTS PASSED."
+
 
       - name: Run Complete Test Suite
         shell: powershell
@@ -495,7 +511,40 @@ jobs:
           Copy-Item -LiteralPath "dist/Vyom.exe" -Destination (Join-Path $packageDir "Vyom.exe") -Force
           Copy-Item -LiteralPath "tools/vyom_windows_acceptance.ps1" -Destination (Join-Path $packageDir "vyom_windows_acceptance.ps1") -Force
           Copy-Item -LiteralPath "docs/VYOM_M10_4_WINDOWS_ACCEPTANCE.md" -Destination (Join-Path $packageDir "M10_4_WINDOWS_ACCEPTANCE.md") -Force
+          Copy-Item -LiteralPath "docs/VYOM_M10_4_ONE_CLICK_DIAGNOSTICS.md" -Destination (Join-Path $packageDir "ONE_CLICK_DIAGNOSTICS.md") -Force
           Copy-Item -LiteralPath "docs/VYOM_M10_4_TARGET_DEVICE_PACKAGE_README.txt" -Destination (Join-Path $packageDir "README_FIRST.txt") -Force
+
+          $sourceCommit = [string]$env:GITHUB_SHA
+          $workflowRunId = [long]$env:GITHUB_RUN_ID
+          if ($sourceCommit -notmatch "^[0-9a-fA-F]{40}$" -or $workflowRunId -le 0) {
+              Write-Error "M10.4 package identity is missing or invalid."
+              exit 1
+          }
+          $exePath = Join-Path $packageDir "Vyom.exe"
+          $algorithm = [System.Security.Cryptography.SHA256]::Create()
+          $stream = [System.IO.File]::OpenRead($exePath)
+          try {
+              $exeHash = [BitConverter]::ToString($algorithm.ComputeHash($stream)).Replace("-", "").ToLowerInvariant()
+          } finally {
+              $stream.Dispose()
+              $algorithm.Dispose()
+          }
+          $manifest = [ordered]@{
+              schema_version = 1
+              phase_id = "M10.4"
+              source_commit = $sourceCommit
+              workflow_run_id = $workflowRunId
+              exe_file = "Vyom.exe"
+              exe_sha256 = $exeHash
+          }
+          $manifestJson = ConvertTo-Json -InputObject $manifest -Depth 4
+          $manifestPath = Join-Path $packageDir "package_manifest.json"
+          $utf8NoBom = New-Object System.Text.UTF8Encoding $false
+          [System.IO.File]::WriteAllText($manifestPath, $manifestJson + [Environment]::NewLine, $utf8NoBom)
+          if (!(Test-Path -LiteralPath $manifestPath -PathType Leaf)) {
+              Write-Error "M10.4 package manifest was not created."
+              exit 1
+          }
 
           if (Test-Path -LiteralPath $zipPath) { Remove-Item -LiteralPath $zipPath -Force }
           Compress-Archive -Path (Join-Path $packageDir "*") -DestinationPath $zipPath -Force

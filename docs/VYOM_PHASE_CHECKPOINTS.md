@@ -26,15 +26,19 @@ This file is the hand-off record across conversations. The repository code and C
 - M1 final acceptance suite `6a7054de0828949f1f1bcade33a06cb9438fa192` passed exact-SHA [CI run 39405455918](https://github.com/snchat78-svg/Vyom/actions/runs/39405455918), including the full suite and Windows EXE build/verification/upload. Real audio/desktop acceptance remains external.
 - Current M2 patch fixes target suppression in the semantic frame and adds target/payload separation, ambiguity alternatives and same-plan paraphrase tests. Exact-SHA CI pending.
 
-## Current verified handoff — M10.4 regression fix CI-verified; target-device gate still blocked
-- **Latest code/test commit:** `93a6be04973bff3854d4c7a6ed2e2b794e2764b2`
-- **Exact-SHA CI:** [run 40818579534](https://github.com/snchat78-svg/Vyom/actions/runs/40818579534) passed with **483 tests + 30 subtests**; syntax/core/voice imports, full suite, clean build, M10.2 benchmark validation, M10.3 thresholds (**22/22**), Windows EXE verification, CI-host preflight and artifacts passed.
-- **Fixes:** deadline-bounded DNS; STT-corrupted English/Devanagari factual-question routing; lookup end elapsed/status/reason logs; safe exception diagnostics; app fallback separated from global fuzzy file matching; exact short filenames preserved; tiny substring overlap no longer produces high phonetic confidence.
-- **Latest artifacts:** `Vyom_EXE` ID 12874020570 (expires 2026-11-05); `Vyom_M10_4_Target_Device_Package` ID 12873975747 (expires 2026-11-28); CI preflight ID 12873631976; refreshed benchmark/gate reports are attached to [run 40818579534](https://github.com/snchat78-svg/Vyom/actions/runs/40818579534).
-- **Next:** download/extract the target-device package from [run 40818579534](https://github.com/snchat78-svg/Vyom/actions/runs/40818579534) → Artifacts, read `README_FIRST.txt`, run preflight and return `M10_4_preflight.json`. If the PC is supported, collect `M10_4_target_device_evidence.json` for real Hindi/Hinglish audio, STT, selection, file/folder/PDF/JPG opening, UI grounding and postconditions.
-- **Still BLOCKED:** CI cannot verify physical audio, actual microphone, user-network DNS/TLS or real desktop completion. Python 3.11 requires Windows 8.1/version 6.3 or newer. Do not mark M10.4 complete or move to M10.5 without target-device evidence.
+## Current verified handoff — M10.4 target-device preflight passed; manual acceptance failed (reviewed 2026-11-11)
+- **Current branch code/test SHA:** `22f56d4f3c18a061587540f54340a4b518fcdf7f`; exact-SHA [GitHub Actions run #647](https://github.com/snchat78-svg/Vyom/actions/runs/43008125560) succeeded. Build job, complete test-suite step, M10.2/M10.3 gates, Windows EXE build/verification, CI-host smoke and target artifacts succeeded. A numeric test count was not available in the inspected structured job result; do not infer one.
+- **M10.4 remains ACTIVE/BLOCKED. M10.5 has not started.**
+- User preflight: Windows 8.1 Pro `6.3.9600`, x64, 3,558 MB visible RAM, executable presence and harmless exit smoke PASS. Preflight scope is not manual device acceptance. The submitted EXE SHA-256 is `b2665167c303b96f9dccb52c53fd19cdbb660255ad23eb4cd01069d15077adf3`, matching the earlier run #645 device package.
+- User manual evidence: status `manual_acceptance_failed`, with 2 PASS / 7 FAIL. PASS: Hindi/Hinglish text, microphone/STT/TTS (user-entered; audible Hindi output is not independently proven). FAIL: typed startup/exit, UI grounding, multi-step dependencies, postcondition verification, provider-outage unknown response, memory consent/opt-out, low-memory stability. Most notes are blank, so reproduce before assigning root cause.
+- Supplied console logs: `isamen 25 + 25 joro` becomes unknown/mission-blocked; `kailakuletar kloj karo` becomes close-app but no matching process is found; no Hindi SAPI or eSpeak NG, so Windows-selected SAPI fallback is used; intermittent hi-IN/en-IN `UnknownValueError`; `tum kaise ho` local deterministic conversation succeeds.
+- **Collector defect fixed:** the checklist's `screen_observation` item was missing from the PowerShell collector. Added it and a static contract test in SHA `22f56d4...`; exact-SHA run #647 passed.
+- **Latest target package:** `Vyom_M10_4_Target_Device_Package` artifact ID `13849262991`, from run #647, expires 2026-12-11. Download via [run #647 Artifacts](https://github.com/snchat78-svg/Vyom/actions/runs/43008125560/artifacts/13849262991).
+- **Next:** re-extract the run #647 package into a fresh folder; run preflight again against its rebuilt `Vyom.exe` to generate a matching `M10_4_preflight.json`; then run manual collection and record non-sensitive notes for every fail/block. Work on the first reproducible root cause inside M10.4; preserve the no-paid default and safety gates.
+- Review note (2026-11-11): `RESPONSE MODEL AVAILABLE: False` is consistent with no configured optional local response model; it is not proof that the local semantic brain is absent. `VYOM_ALLOW_PAID_API=false` and `QWEN_LOCAL_ENABLED=false` are runtime defaults; optional local models are not guaranteed functionality until configured. The process closer's substring match plus `taskkill /F /IM` was a source-level concern at that review date, not a proven cause of the device failure. **Superseded 2026-11-20:** commit `8c4e057a2761a56d693cb9132a4ca9c37827dd98` now requires exact executable-name matching, rejects ambiguous instances, uses a PID-scoped graceful close and verifies exit without force-killing. Actual device verification remains pending.
+- **Do not mark M10.4 complete or start M10.5.** CI success and a preflight PASS cannot override the target's seven manual FAIL statuses.
 
-## Current phase hand-off
+## Current phase hand-off## Current phase hand-off
 
 - **Authoritative cross-chat tracker:** [`docs/VYOM_PHASE_STATE.md`](VYOM_PHASE_STATE.md). Read this file first before starting a phase; update it whenever phase status changes. Completed phases must be backed by an exact-commit CI run. Never restart a completed phase; resume the recorded in-progress phase or select the next explicitly listed incomplete item.
 
@@ -182,3 +186,273 @@ This file is the hand-off record across conversations. The repository code and C
 - First attempt [42581529285](https://github.com/snchat78-svg/Vyom/actions/runs/42581529285) exposed that "send invite" did not cover "send an invite". Corrected the matcher without weakening the natural-language regression; follow-up exact-SHA CI passed.
 - Artifacts: target-device package 13657003664 (expires 2026-12-09); EXE 13657775705 (expires 2026-11-16); CI preflight 13657950237; M10.2 baseline 13657876556; M10.3 report 13656749281.
 - **Next required action:** actual-PC preflight and manual acceptance evidence. CI-host smoke is not device acceptance. M10.4 remains active; no M10.5 start.
+
+
+## M10.4 one-click device diagnostic increment — exact-SHA verified (2026-11-11)
+- Exact code/test commit `d8e2180b6dc776882636d23eaa866e471c232570`; [GitHub Actions run #43015924019](https://github.com/snchat78-svg/Vyom/actions/runs/43015924019) succeeded.
+- **520 tests passed, 4 warnings, 47 subtests passed**; syntax/import checks, M10.2 15/15, M10.3 22/22, Windows EXE build/verification, CI-host preflight and artifacts passed.
+- The existing app launcher includes `diagnostics` / `3`; new module `tools/diagnostic_runner.py`, regression file `tests/test_m10_4_diagnostic_runner.py`, and package guide are tracked.
+- Latest package artifact **13852587594** from run #43015924019. Run its preflight against its own EXE, then run the diagnostic on the actual target PC and share `Vyom_Diagnostic_*.json`.
+- Manual status inputs are unverified user observations. Device diagnostic/CI success alone does not prove actual microphone recording, audible Hindi TTS, screen grounding or workflow completion.
+- **Gate unchanged:** M10.4 ACTIVE/BLOCKED; M10.5 NOT STARTED.
+
+
+## M10.4 voice, target-resolution and audible-output investigation — exact-SHA CI verified (2026-11-20)
+- User supplied two Windows voice-session logs. The first log showed a persistent recovery marker intercepting unrelated commands; after the user typed `cancel recovery`, text-mode `open calculator` returned `success=True stage=verified`. This confirms the fast application-open route remains reachable after safely resolving the recovery lock; it does not prove every later text command succeeded.
+- The next voice log showed wake/STT capture operating, Hindi STT returning `कैलकुलेटर खोलो`, the Romanized command `kailakuletar open`, and structured app-open verification. The subsequent `kailakuletar close karo` was routed to `close_app` but the process-name fallback could not find a process by the raw noisy transcript. The existing close-window fast path used a plain substring comparison, which could not recognize the phonetic match.
+- **Code correction:** the generic phonetic matcher now treats hard English C and K as equivalent while preserving soft C before e/i/y. The close fast lane reuses the existing runtime-discovered foreground-target matcher before invoking the existing Windows UI close capability. A noisy target is matched against the observed current window, not passed blindly to process termination.
+- **Process safety correction:** `windows_agent/process_manager.py` now parses tasklist CSV, requires exact executable image-name equality, rejects multiple same-name PIDs, sends a graceful PID-scoped close request, and checks whether that PID exited. It no longer uses substring matching or `taskkill /F /IM`. This can leave an unresponsive process running rather than force-killing it; that is intentional fail-safe behavior.
+- **Recovery language correction:** the recovery parser now accepts `rahane do`, which is the Romanized form produced by the project's own Devanagari romanizer for `रहने दो`. The persistent marker remains fail-closed; no automatic deletion or retry was introduced.
+- **TTS investigation:** the user's Windows diagnostic reports Hindi SAPI voice unavailable and English SAPI available. The supplied log shows eSpeak NG WAV rendering and the Windows `PlaySound` call returning, while the user reports no audible output. The previous code treated API return as speech success without validating that the WAV contained non-silent PCM or separating API completion from actual audibility.
+- **TTS correction:** the eSpeak WAV route validates PCM structure, duration and non-silent sample data before playback. TTS results/logs now state that the Windows/SAPI playback API returned but physical speaker audibility remains unverified. A new typed console command `audio test` separately plays a local tone, an English SAPI phrase and the normal Hindi TTS route, then asks the user which outputs were actually heard. No cloud/paid provider or new runtime package dependency is introduced.
+- **New regression tests:** hard-C/K target matching; Romanized recovery cancellation; exact PID-only graceful close; no substring process match; reject multiple process instances; do not claim exit while PID remains; audio diagnostics never claim physical audibility from API completion.
+- **Code/test commit:** `8c4e057a2761a56d693cb9132a4ca9c37827dd98`; exact-SHA [GitHub Actions run #653](https://github.com/snchat78-svg/Vyom/actions/runs/44745310659) — **success**. Documentation/help follow-up HEAD: `ff3a9a22171a86e0f5becc443efb60b3307c0708`; exact-SHA [GitHub Actions run #654](https://github.com/snchat78-svg/Vyom/actions/runs/44745803330) — **success**.
+- **Exact CI results on run #654:** **527 tests passed, 4 warnings, 47 subtests passed**. Python syntax, core/voice imports, complete pytest suite, M10.2 synthetic benchmark **15/15**, M10.3 synthetic threshold gate **22/22**, Windows EXE build/verification, CI-host smoke preflight and all artifact uploads passed.
+- **Latest target-device package:** [artifact 14632503315 from run #654](https://github.com/snchat78-svg/Vyom/actions/runs/44745803330/artifacts/14632503315), expires 2026-12-20. EXE artifact **14633271119** expires 2026-11-27; use the complete target package rather than the separate EXE.
+- **CI boundary:** the successful CI-host smoke preflight is not a run on the user's Windows 8.1 PC. It does not verify audible speaker output, Calculator closing on the actual target window, or manual acceptance.
+- **Next single action:** install package #654 on the actual target PC; at the Vyom console run `audio test`, report which of tone/English/Hindi were physically audible, then test `open calculator` followed by `kailakuletar close karo`. Collect the matching preflight, diagnostic and manual-evidence reports.
+- **M10.4 remains ACTIVE / BLOCKED. M10.5 has NOT started.**
+
+
+## M10.4 latest hand-off synchronization — 2026-11-20
+- Current branch HEAD: `ff3a9a22171a86e0f5becc443efb60b3307c0708`; exact-SHA [GitHub Actions run #654](https://github.com/snchat78-svg/Vyom/actions/runs/44745803330) — **success**.
+- Exact workflow results: **527 tests passed, 4 warnings, 47 subtests passed**; M10.2 **15/15**, M10.3 **22/22**, Windows EXE build/verification, CI-host smoke and all uploads passed.
+- Current target package: [artifact 14632503315 from run #654](https://github.com/snchat78-svg/Vyom/actions/runs/44745803330/artifacts/14632503315). Run #654 EXE artifact: **14633271119**.
+- Package README and startup help now document `audio test`, which separates local tone, English SAPI and Hindi TTS playback routes and asks the user to confirm actual audible output.
+- The code-level recovery/target-resolution/TTS/process-safety fixes are CI-verified. Actual audible output, Calculator close behavior and all remaining manual acceptance checks are not yet verified on the user's Windows device.
+- **M10.4 ACTIVE / BLOCKED; M10.5 NOT STARTED.**
+
+## M10.4 second voice-log investigation — 2026-11-22 (implementation committed; exact-SHA acceptance pending)
+
+- The new voice logs show intermittent wake/command UnknownValueError and network timeouts, but the microphone capture/release loop remains active and later recognizes Hindi commands. This is intermittent speech-recognition quality/latency, not evidence that the microphone session permanently stopped.
+- Notepad and Calculator opened with success=True stage=verified. Google Chrome also opened with success=True stage=verified in the second attempt, so this particular log does not support the claim that only Notepad and Calculator can ever open. Excel was different: the launcher path ended in success=False stage=launch_unverified; the launch request was not proven by an observed matching window.
+- Chrome close reached the close_app intent, but the UI close did not complete and the fallback attempted to find an executable literally named from the raw transcript (gugal krom.exe). Fuzzy process termination is deliberately prohibited. This is a window-close/recognition integration defect, not a reason to relax process-name safety.
+- The existing shared phonetic matcher treated soft-C / hard-C and the x spelling in words such as Excel inconsistently. It now normalizes sound patterns generically (including eksel ↔ Excel, gugal krom ↔ Google Chrome and the already-covered kailakuletar ↔ Calculator) before matching runtime-discovered application/window names. It does not add an app-name alias table.
+- **64-bit window close correction:** WindowManager now declares PostMessageW with pointer-sized HWND, WPARAM and LPARAM types, and WindowsUICapability checks the API's return value before polling the exact observed window handle for disappearance. A rejected message is never reported as a successful close.
+- **No unsafe process fallback:** when the live foreground window was matched and its UI close was attempted, the command executor preserves that UI result (including close_not_verified) instead of falling through to a process-name operation based on noisy speech. The user may need to resolve a save-confirmation dialog; Vyom will not force-kill the process.
+- **Folder-root correction:** UniversalResolver now checks the actual existing standard Windows user-folder roots as well as their contents. It recognizes runtime Desktop, Documents, Downloads, Pictures, Videos, and Music locations, with bounded English/Hinglish/Hindi name forms for the Pictures/Photos folder. It does not invent a directory when that standard folder does not exist and does not turn a generic failed app-name into arbitrary photo matches.
+- The logs also show RESPONSE MODEL AVAILABLE: False. A local deterministic response still answered “तुम कौन हो”; the knowledge lookup for the states question ended with status=sourced_excerpt, but the supplied extract does not include the final answer. This means some local reasoning/retrieval paths work, while a general model provider was not available during that session.
+- The log reports Hindi SAPI unavailable and eSpeak NG missing; Vyom fell back to the selected Windows SAPI voice. The SAPI API call completed, but the log correctly does not claim that physical audio was heard or that an English voice pronounces Hindi naturally.
+- **Regression coverage added:** generic Hinglish target scores, known-folder root resolution/absence/anti-guessing, Win32 PostMessageW signature, exact observed-HWND close and the rejected-message failure case. New file: tests/test_m10_4_voice_windows_log_fixes.py.
+- **Implementation commits:** generic phonetic matcher aee57f28330aa1435f1969ed934f4eaa13dc538b, e150e6c261db21c3cc7882b4a8e719c206a02891 and source-format correction 7583fd96cdd588787516ef2ad49a58ffa2372977; pointer-safe Win32 API 838ec3cad9591d10156cf3ce90ff761c9ea0abab; close result fa2dc5949212d9c49429785e97a8eacc3d0f66f8; standard-folder resolver 27bfe5be23a4412916477b911155300b9517d8bb, 606de0c6f743f22fbc5ac558178985dc851c0bc9, 1d4ca50872e1aa62342c7eb33b330f3fe0cf8c9d, 5e961f0f021148affa212f53804e5927c4232026; observed-close no-fallback guard b3693bd45bcec1cad96e8dbea88bf821db000a6c; regression test f5209d1d606d891a52432e5d3c634d894d6738bd.
+- **Source-review correction:** a malformed newline escape in the first matcher patch was caught before acceptance, corrected in commit 7583fd96cdd588787516ef2ad49a58ffa2372977, and retained in the exact-SHA CI gate; no pass is claimed for an untested intermediate commit.
+- **Verification boundary at the time of this entry:** run #673 had not yet completed. That pending status was superseded by the exact-SHA run #680 record below; no actual-device pass is implied. No paid API, cloud TTS or forced process termination was added.
+- **Phase gate unchanged:** M10.4 remains ACTIVE/BLOCKED until exact-SHA CI and actual-device evidence are reviewed. M10.5 remains NOT STARTED.
+
+## M10.4 voice-log regression acceptance — exact-SHA CI passed (2026-11-22)
+
+- **Exact code/test SHA:** 0f702b5d2b6f945cf82d9044daf2ecd46956740f. **GitHub Actions:** [run #680](https://github.com/snchat78-svg/Vyom/actions/runs/45009816529) completed SUCCESS on that exact SHA.
+- **Full suite:** 536 passed, 4 warnings, 47 subtests passed in 311.87 seconds. The two failures reported by the previous #679 run did not reproduce; no regression test was deleted or skipped.
+- **Transcript-recovery root cause:** the previous generic phonetic key folded ordinary “ch” into hard C/K. That made the noisy ending “kolo” sound identical to both “kholo” (open) and “chalu” (start), collapsing the confidence margin. Commit 0f702b5 preserves ordinary “ch” as a distinct sound. The existing test for “notepad kolo” now passes while the wider voice/brain suite remains green.
+- **Other CI gates:** M10.2 benchmark/report generation and validation, M10.3 synthetic regression threshold gate, clean build, Windows EXE build and verification, CI-host executable smoke preflight, target-device package preparation and every artifact upload all passed.
+- **Artifacts from run #680:** target package `Vyom_M10_4_Target_Device_Package` ID 14749029978 (51,386,597 bytes; expires 2026-12-22); EXE ID 14749950655 (51,383,874 bytes; expires 2026-11-29); M10.2 baseline ID 14749865988; M10.3 gate report ID 14749786301; CI-host preflight ID 14749622070. All are available under the Artifacts section of [run #680](https://github.com/snchat78-svg/Vyom/actions/runs/45009816529).
+- **Acceptance boundary:** the workflow's executable smoke check ran on GitHub's Windows Server 2025 host, not the user's older Windows PC. A green CI result does not prove actual Excel/Chrome/Pictures launches, Hindi speaker audibility, local model availability, microphone quality or Office COM availability on the target device.
+- **Phase decision:** M10.4 remains ACTIVE / BLOCKED pending target-device preflight and manual evidence. M10.5 remains NOT STARTED. No paid API or cloud TTS was enabled; no forced process termination was added.
+- **Next target-device evidence:** use the run #680 target package, read `README_FIRST.txt`, run its preflight, then exercise Excel open/close, Chrome open/close, Photos/Pictures root, an actual image/PDF file, noisy Hindi/Hinglish open/close commands, and `audio test`. Return `M10_4_preflight.json`, `M10_4_target_device_evidence.json`, and the new diagnostic JSON files for review.
+
+
+
+## M10.4 exact-HEAD CI regression and live-screen requirement — 2026-11-30
+
+- Current `updated` branch HEAD at review: `edc47f3e9e95b030acea43db8bee087b2fad070f`.
+- Exact-HEAD [GitHub Actions run #702](https://github.com/snchat78-svg/Vyom/actions/runs/45127503373) failed only one case-sensitive test assertion: expected `Notepad`, actual normalized target `notepad`; 546 tests passed, 1 failed, 4 warnings, 54 subtests passed. Python syntax, core/voice imports and dependency installation succeeded. The subsequent benchmark, EXE and artifact steps were skipped because pytest failed.
+- The implementation still resolves the foreground target and closes only the observed live HWND; the test should compare the target name case-insensitively while retaining exact observed-window action assertions. Do not change action safety to fix this test.
+- Prior exact-SHA run #680 remains the last recorded green baseline (536 passed, 47 subtests). Run #702 is newer and failed; do not call the current HEAD green.
+- M10.4 is ACTIVE/BLOCKED pending fresh package-matched target-device preflight and reviewed manual acceptance evidence. M10.5 has not started.
+- The user requested persistent screen awareness during explicit screen sharing and natural Hindi voice instructions on the current screen. Recorded this as the M10.6 planned extension in `docs/VYOM_CONTINUOUS_SCREEN_SESSION_SPEC.md`; no M10.6 implementation starts until M10.4 and M10.5 exit gates are met.
+- Next single task: fix the case-only test expectation without relaxing HWND/UI grounding, then run exact-HEAD CI and update the canonical state again.
+
+
+## M10.4 package-to-executable identity binding — exact-SHA CI passed (2026-12-01)
+
+- Implementation SHA: `dc8af07c2c2f82eaf2d58bdb3821ecf62a36ed3a`; exact-SHA [run #704](https://github.com/snchat78-svg/Vyom/actions/runs/46573723337) completed SUCCESS.
+- Full suite: 549 passed, 4 warnings, 54 subtests passed in 411.43s. M10.2 synthetic benchmark: 15/15 scenarios; M10.3 synthetic threshold gate: 22/22 checks. Syntax/import checks, clean build, EXE build/verification, CI-host preflight, package preparation and all uploads passed.
+- M10.4 package now includes `package_manifest.json` with phase/schema, exact `GITHUB_SHA`, `GITHUB_RUN_ID`, EXE filename and SHA-256. The PowerShell preflight compares the manifest against the executable hash; a missing/mismatched manifest blocks the launch check, and manual evidence collection requires a verified manifest. The preflight JSON records source commit, run ID and expected/actual hashes.
+- Added two focused regression tests to `tests/test_m10_4_windows_acceptance.py` for manifest enforcement and exact workflow metadata generation; both are included in the full passing suite. The package README and acceptance checklist now explain the manifest and exit codes.
+- Downloaded package artifact [15452227159](https://github.com/snchat78-svg/Vyom/actions/runs/46573723337/artifacts/15452227159); inspected the nested package manifest and recomputed the packaged EXE SHA-256. Source SHA, workflow run ID and executable hash all match. Artifact expires 2026-12-31. This is package integrity metadata, not a signature or user-device acceptance.
+- CI-host preflight artifact: 15452227171. EXE artifact: 15452152260. The CI host is not the user's PC.
+- **Phase gate unchanged:** M10.4 ACTIVE/BLOCKED pending a fresh package-matched preflight on the supported target PC and complete reviewed manual evidence. Prior manual report remains 2 PASS / 7 FAIL, most notes blank. M10.5 NOT STARTED; M10.6 NOT STARTED.
+- Next: download the run #704 target package, run its preflight on the actual supported Windows PC with `-RequirePackageManifest`, and return the generated JSON reports for review.
+
+
+
+## M10.4 exact package handoff — exact-SHA CI run #705 passed (2026-12-01)
+
+- Implementation SHA `959cd69d9a3f61557e2c4201b45690621c17d797`; [exact run #705](https://github.com/snchat78-svg/Vyom/actions/runs/46575050541) SUCCESS.
+- Full suite: 549 passed, 4 warnings, 54 subtests in 187.28s. M10.2: 15/15 synthetic scenarios. M10.3: 22/22 synthetic checks. Syntax/import, clean build, EXE verification, CI-host preflight/smoke and artifact uploads passed.
+- The manifest-missing exit code is now 3, distinct from exit code 2 for unsupported OS; exit code 1 covers host/file/manifest mismatch and launch failures. The acceptance README and checklist were updated.
+- Target package artifact [15452492768](https://github.com/snchat78-svg/Vyom/actions/runs/46575050541/artifacts/15452492768), 51,415,566 bytes, expires 2026-12-31. Downloaded the nested package and verified its manifest source SHA/run ID; recomputed EXE SHA-256 `7d6a4607a29e392f975b9e300fca4585ed4fb9db9cf7a8284b99898be3dc2dc3` matches. This is not a digital signature or user-PC acceptance.
+- **Gate unchanged:** M10.4 ACTIVE/BLOCKED pending target-device preflight and complete reviewed manual evidence. Earlier report remains 2 PASS / 7 FAIL with most notes blank. M10.5 and M10.6 remain NOT STARTED.
+- Next: run the run #705 package on the actual supported Windows PC; return fresh preflight, diagnostic and manual-evidence JSON for review.
+
+
+
+## M10.4 manual-evidence launch prerequisite — exact-SHA CI passed (2026-12-01)
+
+- Implementation commit [`746e4edbf6fbafc504b7075f512748082765dd1d`](https://github.com/snchat78-svg/Vyom/commit/746e4edbf6fbafc504b7075f512748082765dd1d); final tested HEAD `e1021da8cec772c89ea5af10fc447632a84317db`.
+- Exact-SHA [run #708](https://github.com/snchat78-svg/Vyom/actions/runs/46576603098) SUCCESS: 550 passed, 4 warnings, 54 subtests; M10.2 15/15 synthetic scenarios; M10.3 22/22 synthetic checks; syntax/import, clean build, EXE verification, CI-host smoke and uploads passed.
+- The collector now requires the verified package manifest and successful harmless launch/clean-exit smoke before prompting. Omitted/failed smoke records all ten manual checks as `block`, sets `target_device_blocked_launch_smoke`, and returns a non-zero exit code. The focused regression is included in the full suite.
+- Verified package artifact [15453665692](https://github.com/snchat78-svg/Vyom/actions/runs/46576603098/artifacts/15453665692). Nested manifest source SHA/run ID and recomputed EXE SHA-256 match. This is package binding, not a signature or device acceptance.
+- **Gate unchanged:** M10.4 ACTIVE/BLOCKED pending fresh package-matched preflight and complete reviewed evidence on the actual target PC. Previous manual report remains 2 PASS / 7 FAIL with most notes blank. M10.5 and M10.6 remain NOT STARTED.
+- Next: run the run #708 package on the supported Windows PC and return the preflight, diagnostic and manual-evidence JSON reports.
+
+## M10.4 manual observation evidence quality gate — 2026-12-01
+
+- Implementation commit [2207a054ec2bc6d208330ac7853bd5e403def7f9](https://github.com/snchat78-svg/Vyom/commit/2207a054ec2bc6d208330ac7853bd5e403def7f9) on the canonical `updated` branch.
+- Both manual evidence collectors now require a non-empty, non-whitespace, non-redacted short observation before recording `pass`, `fail`, or `block`. Missing, whitespace-only, or credential-redacted notes are downgraded to `not_run` with an explicit explanation. Existing 240-character bound and credential redaction remain in place; `not_run` may have an empty note.
+- Added focused regressions to `tests/test_m10_4_diagnostic_runner.py` and `tests/test_m10_4_windows_acceptance.py`; updated the diagnostic guide, target-device package README and acceptance guide.
+- Exact-SHA [GitHub Actions run #710](https://github.com/snchat78-svg/Vyom/actions/runs/46612903132) is associated with implementation SHA `2207a054ec2bc6d208330ac7853bd5e403def7f9`. At checkpoint time it is still in progress at `Run Complete Test Suite`; 11 prior workflow steps passed, no failures are reported, and no test count or green result is claimed yet.
+- **Phase gate unchanged:** M10.4 remains ACTIVE/BLOCKED until a fresh package-matched preflight and complete reviewed manual evidence are returned from the supported physical Windows PC. The prior manual report remains 2 PASS / 7 FAIL, with most failure notes blank. CI-host smoke and CI cannot substitute for actual-device acceptance.
+- M10.5 remains NOT STARTED; M10.6 continuous live-screen observation remains NOT STARTED and must stay downstream of M10.4 and M10.5.
+- **Next single action:** after the exact-HEAD package workflow succeeds, run that package on the actual supported Windows PC and return `M10_4_preflight.json`, `Vyom_Diagnostic_*.json`, and `M10_4_target_device_evidence.json`.
+
+## M10.4 — Exact-SHA manual-evidence quality gate CI and package verified (2026-12-01)
+
+- Implementation SHA: `2207a054ec2bc6d208330ac7853bd5e403def7f9`; canonical phase/documentation HEAD at this checkpoint: `a54990088bf19bd8ee7008891a9922eb59ab2c15`.
+- Exact-SHA [GitHub Actions run #711](https://github.com/snchat78-svg/Vyom/actions/runs/46613642798) completed **SUCCESS** on branch `updated`, exact tested SHA `a54990088bf19bd8ee7008891a9922eb59ab2c15`.
+- Complete suite: **552 passed, 4 warnings, 54 subtests**. Python syntax, tracked-file integrity, core/voice imports, clean build, Windows EXE build/verification, CI-host harmless launch/clean-exit smoke and all artifact uploads passed.
+- M10.2 synthetic benchmark: **15/15** scenarios passed. M10.3 synthetic regression threshold gate: **22/22** checks passed. Accuracy/latency were not measured by these synthetic gates.
+- Target package artifact [15469398620 — Vyom_M10_4_Target_Device_Package](https://github.com/snchat78-svg/Vyom/actions/runs/46613642798/artifacts/15469398620), 51,416,692 bytes; expires 2026-12-31. The nested package contains `Vyom.exe`, `package_manifest.json`, `README_FIRST.txt`, the M10.4 acceptance guide, one-click diagnostic guide and PowerShell collector.
+- Independently inspected the downloaded nested package: manifest source commit `a54990088bf19bd8ee7008891a9922eb59ab2c15`, workflow run ID `46613642798`, EXE size 51,809,170 bytes and SHA-256 `1707ee90675248b78665602585cf24bdd6a69ba213b1c88f73ced7531fbefd1c`. Recomputed EXE SHA-256 matched the manifest. This protects against accidental package mixing; it is not a digital signature.
+- **Acceptance boundary unchanged:** CI-host smoke/preflight is not physical-device acceptance. M10.4 remains **ACTIVE / BLOCKED** until the package is run on the actual supported Windows PC and fresh `M10_4_preflight.json`, `Vyom_Diagnostic_*.json`, and `M10_4_target_device_evidence.json` are reviewed. The previous manual report remains 2 PASS / 7 FAIL with most notes blank; do not infer those failures are fixed by CI.
+- **Strict sequence:** M10.5 files/folders/Office remains NOT STARTED; M10.6 continuous local screen sharing remains NOT STARTED and downstream of M10.4 and M10.5.
+- **Next single action:** use the run #711 package and return the three reports above for review. Only after resolving/retesting the actual-device blockers can M10.4 exit and M10.5 begin.
+
+
+
+## M10.4 launch-smoke report privacy hardening — CI checkpoint pending (2026-12-02)
+
+- Implementation: [468d3ae32c2ba1e02be94aa40c8ad5ff6de26864](https://github.com/snchat78-svg/Vyom/commit/468d3ae32c2ba1e02be94aa40c8ad5ff6de26864). The PowerShell smoke report no longer persists arbitrary stdout/stderr excerpts; it keeps status, exit code, goodbye-marker boolean and exception type only. Stderr is drained but not serialized.
+- Focused static regression added in `tests/test_m10_4_windows_acceptance.py`; acceptance guide and target-package README updated.
+- Exact-SHA [run #714](https://github.com/snchat78-svg/Vyom/actions/runs/46808641102) matched HEAD `d8e40dbbe203280156c9895c69d0d1c3c898dfd2`, but was still at the complete test-suite step when this checkpoint was written. No result or test count is claimed; run #713 was cancelled by a newer push before its test step completed.
+- **M10.4 remains ACTIVE/BLOCKED** pending a fresh package-matched preflight and complete reviewed physical-device manual evidence. The existing reviewed manual report remains 2 PASS / 7 FAIL, most notes blank. M10.5 and M10.6 remain NOT STARTED.
+- **Next single action:** run the new exact-HEAD package on the supported Windows PC after its CI workflow completes, then return the preflight, diagnostic and manual-evidence JSON reports.
+
+
+## M10.4 — Atomic preflight/evidence report persistence (2026-12-02; exact-SHA CI pending)
+
+- The Windows acceptance collector now stages completed JSON beside the destination and commits it with a same-directory `File.Replace` (existing report) or `File.Move` (new report). Temporary files are cleaned in `finally`; a failed stage/replace leaves the previous completed report intact instead of truncating the final path.
+- Added a focused static regression in `tests/test_m10_4_windows_acceptance.py`; updated the target-device acceptance guide and package README. The scope is report-file integrity only; it does not change manual evidence or the phase gate.
+- Parent HEAD `74d8e3a92abbac16dc14063f484dd32d59d7c741` was checked against exact-SHA Actions run [#715](https://github.com/snchat78-svg/Vyom/actions/runs/46808988926): branch `updated`, run `in_progress` at `Run Complete Test Suite`; no failed step or result was reported at the last inspection. Run #714 was cancelled by the subsequent push before full-suite completion and is not treated as a failure or pass. The new checkpoint commit triggers a fresh exact-HEAD workflow; no test count or green status is claimed yet.
+- **M10.4 remains ACTIVE / BLOCKED** until the supported physical Windows PC returns a fresh package-matched preflight, diagnostics, and complete manual evidence with all FAIL/BLOCK notes reviewed. The earlier report still records 2 PASS / 7 FAIL, with most failure notes blank.
+- **Strict sequence unchanged:** M10.5 files/folders/Office remains NOT STARTED; M10.6 continuous local screen observation remains NOT STARTED and downstream of both M10.4 and M10.5. No device acceptance is inferred from CI.
+- No root `WORK_LOG.md` exists; the canonical state, checkpoints, roadmap, and acceptance guides remain the progress record.
+- **Next single action:** after the exact-HEAD workflow completes successfully and produces its package, run that package on the actual supported Windows PC and return `M10_4_preflight.json`, `Vyom_Diagnostic_*.json`, and `M10_4_target_device_evidence.json` for review.
+
+
+## M10.4 — Collision-safe diagnostic report-directory probe (2026-12-02; exact-SHA CI pending)
+
+- Fixed a data-loss/race risk in `tools/diagnostic_runner.py`: the writable-directory check previously wrote to and deleted the fixed path `.vyom_diagnostic_write_test`. If a user already had that filename, the probe could overwrite and delete it; simultaneous diagnostics runs also shared the same path.
+- The probe now uses `tempfile.NamedTemporaryFile(delete=False)` with exclusive, collision-resistant creation inside the candidate directory, closes it before unlinking (Windows-compatible), and only attempts cleanup of its own generated path.
+- Added a regression test that pre-creates the old fixed-name file and asserts its contents survive, while no generated probe files remain. Updated the one-click diagnostics guide.
+- Parent HEAD `a47b3ebf7c9b4fa1d791510f566aebdaf0249c40` exact-SHA [Actions run #716](https://github.com/snchat78-svg/Vyom/actions/runs/46810051524) completed **SUCCESS** on `updated`: **554 passed, 4 warnings, 54 subtests**; M10.2 synthetic report **15/15**; M10.3 regression threshold gate passed; syntax/import, clean build, EXE verification, CI-host harmless launch smoke and all five artifact uploads passed. Target package artifact [15570567104](https://github.com/snchat78-svg/Vyom/actions/runs/46810051524/artifacts/15570567104) was uploaded. CI-host success is not physical-device acceptance.
+- The new change is limited to diagnostics report-directory selection. It does not change runtime action policy, paid/cloud settings, screen observation, or release criteria.
+- **M10.4 remains ACTIVE / BLOCKED** until a fresh package-matched preflight, diagnostics and complete manual evidence from the supported physical Windows PC are returned and reviewed; the older report remains 2 PASS / 7 FAIL with most failure notes blank. M10.5 remains NOT STARTED; M10.6 remains NOT STARTED.
+- **Next single action:** after this new exact-HEAD workflow succeeds and its target package is produced, run that package on the supported Windows PC and return `M10_4_preflight.json`, `Vyom_Diagnostic_*.json`, and `M10_4_target_device_evidence.json`.
+
+
+## M10.4 — Atomic Python diagnostics report persistence (2026-12-02; exact-SHA CI pending)
+
+- Extended report-integrity protection to the separate Python one-click diagnostics path in `tools/diagnostic_runner.py`. The completed JSON is serialized before staging, written to a same-directory unique temporary file, flushed/synced, then committed with `os.replace`; failed writes clean up only their own temporary file and preserve any previous completed destination.
+- Diagnostic filenames now include microseconds, avoiding collisions when two diagnostics runs begin in the same second.
+- Added regressions for replacement failure (old complete report remains, staging file removed), serialization failure before staging, and no leftover temporary files on successful report creation. This is a distinct writer from the PowerShell preflight collector fixed in the preceding commit.
+- Parent HEAD `38861af5278ed08cb26d1f72e1018cdbe2b80673` exact-SHA [GitHub Actions run #717](https://github.com/snchat78-svg/Vyom/actions/runs/46811988056) completed **SUCCESS** on `updated`: **555 passed, 4 warnings, 54 subtests**; M10.2 synthetic benchmark **15/15** and M10.3 synthetic regression checks **22/22**. Syntax/import, clean build, EXE verification, CI-host harmless smoke and target package upload passed. Target package artifact [15572126941](https://github.com/snchat78-svg/Vyom/actions/runs/46811988056/artifacts/15572126941). These are CI-host results, not real-device acceptance.
+- **M10.4 remains ACTIVE / BLOCKED:** the latest target-device evidence found in the Library is still dated 2026-11-11 (Windows 8.1 Pro x64, 3,558 MB RAM) and records 2 PASS / 7 FAIL with most failure observations blank. No newer package-matched device reports were found in this run. M10.5 remains NOT STARTED; M10.6 remains NOT STARTED.
+- **Next single action:** after the new exact-HEAD workflow completes and uploads its package, run that exact package on the supported Windows PC and return fresh `M10_4_preflight.json`, `Vyom_Diagnostic_*.json`, and `M10_4_target_device_evidence.json` for review.
+
+
+- Pre-CI source review of the first atomic-writer draft caught over-escaped newline literals in the helper and test fixture. Corrected the literals and added an assertion that saved reports end with a real newline; no exact-SHA run or test result is claimed for the malformed draft.
+
+
+## M10.4 — Restore existing diagnostics regressions and retain new atomic-write coverage (2026-12-02; exact-SHA CI pending)
+
+- Final source review found that the preceding newline-literal correction commit had overwritten the existing `tests/test_m10_4_diagnostic_runner.py` content instead of appending to it. The eight pre-existing diagnostics regressions are restored intact; the new two atomic-write failure-path regressions are appended, and the success-path regression now checks the microsecond filename, real trailing newline and absence of leftover staging files.
+- Run [#719](https://github.com/snchat78-svg/Vyom/actions/runs/46815034613) was triggered on `7ae885cace2574dd7f48644dcab66c3a0aa1d8d0`, but its full test suite was still running when this coverage defect was found. That run is not accepted as validation; the new push supersedes it and its status will be treated as cancelled/obsolete if concurrency cancels it.
+- The corrected test module preserves all previous manual-note, evidence, checklist, diagnostics and directory-probe coverage, then adds only the two new report-writer failure tests. No release gate is weakened.
+- **M10.4 remains ACTIVE / BLOCKED** pending fresh package-matched preflight, diagnostics and complete reviewed actual-device evidence. M10.5 and M10.6 remain NOT STARTED.
+- **Next single action:** verify the exact-SHA workflow for the restored-test commit; after it passes and produces the target package, run that package on the supported Windows PC and return the three M10.4 JSON reports.
+
+
+## M10.4 — Persist diagnostics report-write status in exported JSON (2026-12-02; exact-SHA CI pending)
+
+- Fixed a reporting-contract defect in `tools/diagnostic_runner.py`: previously `report_write_status="saved"` was added only after the JSON had already been written, so the returned object said “saved” while the shareable file did not carry that status field.
+- The status is now set to `saved` before atomic persistence. If the write raises `OSError`, the in-memory result changes to `failed` and the user sees an explicit error; a success label is no longer omitted from the saved report.
+- Added success-path assertions against both the persisted JSON and returned object, plus a simulated disk-write failure regression that verifies `failed` status and no misleading JSON file.
+- Parent HEAD `f8be40c8729855d405da92e6bd3592eea163b131` exact-SHA [GitHub Actions run #720](https://github.com/snchat78-svg/Vyom/actions/runs/46815324671) completed **SUCCESS** on `updated`: **557 passed, 4 warnings, 54 subtests**; M10.2 synthetic benchmark **15/15**, M10.3 synthetic regression checks **22/22**, Python syntax/import, clean build, Windows EXE verification, CI-host harmless smoke and all five artifacts passed. Target package artifact [15572068859](https://github.com/snchat78-svg/Vyom/actions/runs/46815324671/artifacts/15572068859). CI success is not actual-device acceptance.
+- Existing diagnostics coverage was preserved: the test module contains the original 8 regressions plus the previously added 2 atomic-write failure regressions; this change adds 1 write-status regression (11 tests total).
+- **M10.4 remains ACTIVE / BLOCKED** until the freshly packaged executable is run on the supported physical Windows PC and package-matched preflight, diagnostics and complete manual evidence are reviewed. M10.5 and M10.6 remain NOT STARTED.
+- **Next single action:** verify this exact commit's full CI/package, then use its target-device package on the supported Windows PC and return `M10_4_preflight.json`, `Vyom_Diagnostic_*.json`, and `M10_4_target_device_evidence.json`.
+
+
+## M10.4 — Handle report serialization failures in the one-click runner (2026-12-02; exact-SHA CI pending)
+
+- Source review found that `_write_report_atomically` correctly serializes before creating a staging file, but `run_diagnostics` caught only `OSError`. A serialization `TypeError` or `ValueError` could therefore escape the runner instead of returning the documented `report_write_status="failed"` result.
+- The runner now handles `OSError`, `TypeError`, and `ValueError` through the same explicit failure path. The existing atomic writer still raises on direct use, preserving its testable contract and old-report protection.
+- Added a separate end-to-end regression that simulates a serialization failure and verifies the diagnostic flow returns `failed`, prints the save error, and does not claim a final JSON report.
+- Parent HEAD `1d1116f8438099eb319bc4e27d061409d8a2d0e9` exact-SHA [Actions run #721](https://github.com/snchat78-svg/Vyom/actions/runs/46816430726) completed **SUCCESS**: **558 passed, 4 warnings, 54 subtests**; M10.2 benchmark 15/15, M10.3 synthetic gate passed, syntax/import, clean build, EXE verification, CI-host smoke, and all five artifacts passed. Target package [15574111703](https://github.com/actions/runs/46816430726/artifacts/15574111703). CI-host success is not target-device acceptance.
+- The diagnostics test module retains all 11 previous regressions and adds this new case (12 tests total).
+- **M10.4 remains ACTIVE / BLOCKED** until the exact-package preflight, one-click diagnostics and complete manual evidence from the supported physical Windows PC are returned and reviewed. M10.5 and M10.6 remain NOT STARTED.
+- **Next single action:** validate this exact commit on CI, then execute its package on the target PC and review the three package-matched JSON reports.
+
+
+## M10.4 — Voice output, wake recognition and stale recovery UX correction (2026-12-02; exact-SHA CI pending)
+
+- User-supplied physical Windows voice logs showed two software-path issues: the Hindi eSpeak WAV route raised `RuntimeError`, after which a direct eSpeak process exit was treated as TTS success and prevented the Windows SAPI backup from running; and wake recognition tried `en-IN` first, accepting wrong non-empty transcripts such as “new” as a reason not to try `hi-IN`.
+- Windows TTS now reports the WAV failure reason and returns control to the existing SAPI fallback instead of claiming success from an unverified direct eSpeak process. The voice controller logs the actual TTS stage/output status; physical audibility is still not claimed.
+- Wake recognition now tries `hi-IN` first and `en-IN` second on the same captured utterance until a strict wake match is found. A non-wake transcript in the first language no longer suppresses the second language; wrong alternatives such as “Vivo” remain rejected.
+- The recovery response now explains that all new computer actions remain paused until the user resolves the previous uncertain mission. The lock is **not** auto-cleared: `rahane do` / `रहने दो` cancels the old mission without replay; `ho gaya` / `हो गया` is only for an action the user independently confirmed already happened.
+- The logs show Chrome/Calculator commands reached the executor but were intercepted by the restored recovery lock **before intent routing and app-launch dispatch**. Therefore they do not yet prove an application-launcher defect. After recovery is explicitly cancelled, the same app-open commands must be rerun and the actual windows verified.
+- Parent HEAD `d9c3c174508037e22086550a496b981c889d2acf` exact-SHA [Actions run #722](https://github.com/actions/runs/46818496761) completed **SUCCESS**: **559 passed, 4 warnings, 54 subtests**; M10.2 synthetic report 15/15, M10.3 regression threshold gate 22/22, syntax/import, clean build, EXE verification, CI-host harmless smoke and five artifacts passed. Target package [15575381179](https://github.com/snchat78-svg/Vyom/actions/runs/46818496761/artifacts/15575381179). These results validate the parent SHA only, not this new voice correction or physical audibility.
+- Focused regressions added for Hindi-first wake recognition, English fallback after a wrong Hindi transcript, rejection of wrong-language wake candidates, and Windows TTS fallback after WAV playback failure.
+- **M10.4 remains ACTIVE / BLOCKED** pending exact-SHA CI plus fresh package-matched preflight, one-click diagnostics and complete physical-device manual evidence. M10.5 and M10.6 remain NOT STARTED.
+- **Next single action:** verify this voice-correction commit's exact-SHA CI/package, then run it on the target Windows PC; resolve the old recovery lock explicitly and retest audible startup/response, wake activation, Chrome, Calculator and a file/folder action before submitting all three M10.4 JSON reports.
+
+
+## M10.4 — Fair per-provider web lookup deadlines (2026-12-02; exact-SHA CI pending)
+
+- The user's spoken capital-of-India query returned an honest `unknown` after a Wikipedia `TimeoutError`. The safe default retrieval chain already includes DuckDuckGo, but providers shared one aggregate deadline; a slow first provider could consume the complete budget before the second provider was invoked.
+- `WebKnowledge.answer` now apportions the remaining aggregate lookup time across the providers not yet attempted. Each provider's existing bounded HTTP/DNS fetches use its slice; the overall lookup deadline and total fetch/result caps remain unchanged. A provider that times out no longer automatically starves the configured fallback while time remains.
+- Added a deterministic clock-controlled regression that simulates a slow first provider and verifies the next provider receives the remaining deadline and can return a validated cited excerpt.
+- The change does not turn network failures into guesses: if all providers fail or return no acceptable source, the result remains `unknown`.
+- The preceding voice-fix commit `98e3caba405047eb2a3bca89d48f115618fe5d2d` has exact-SHA workflow [#723](https://github.com/snchat78-svg/Vyom/actions/runs/46867961625) running; its outcome is superseded for final acceptance by the next exact-HEAD run after this follow-up. No result is claimed for this change until its own exact-SHA CI completes.
+- **M10.4 remains ACTIVE / BLOCKED** pending exact-SHA CI and fresh package-matched actual-device preflight, diagnostics and full manual evidence. M10.5 and M10.6 remain NOT STARTED.
+- **Next single action:** validate the combined exact-HEAD voice and provider-fallback changes on CI, then use its exact package on the supported Windows PC to test audible output, wake activation, recovery cancellation and actual app/file operations.
+
+
+## M10.4 — Make the eSpeak direct-process unit test platform-deterministic (2026-12-03; exact-SHA CI pending)
+
+- Live `updated` HEAD at start: `f271561b5cd6534c9d93c6b3b29cb288e985013a`; exact-SHA [Actions run #724](https://github.com/snchat78-svg/Vyom/actions/runs/46868782065) failed in the complete suite: **562 passed, 1 failed, 4 warnings, 54 subtests**. Syntax, core imports and voice imports passed; later benchmark/build/package steps were skipped.
+- The only failure was `tests/test_tts_voice_selection.py::test_local_espeak_fallback_uses_hindi_voice`. The test assumed the non-Windows direct eSpeak subprocess path, but the Windows runner correctly entered the safer WAV-render-and-play path; its fake subprocess returned `None` instead of WAV bytes. This was a platform-dependent test setup defect, not evidence to weaken the Windows WAV validation or SAPI fallback.
+- Fix: explicitly isolate that unit test to the non-Windows direct-process branch by replacing the module's OS-name view with `posix`. Dedicated Windows tests continue to cover valid WAV playback, invalid WAV rejection, and SAPI fallback after WAV playback failure. Runtime code and safety behavior are unchanged.
+- Focused and exact-HEAD full CI are pending for this correction. M10.4 remains **ACTIVE / BLOCKED** pending fresh package-matched preflight, diagnostics and complete reviewed evidence from the supported physical Windows PC. M10.5 and M10.6 remain NOT STARTED.
+- **Next single action:** verify the focused TTS tests and exact-HEAD Actions run for this test-only correction; if green, run that exact package on the supported Windows PC and return the three M10.4 JSON reports.
+
+
+## M10.4 — Bind one-click diagnostics to the exact packaged executable (2026-12-03)
+
+- Live updated HEAD verified as 33236b3e34c42f9b9182b668808f1c3e44f99b7c; its exact-SHA Actions run [#726](https://github.com/snchat78-svg/Vyom/actions/runs/47030544472) completed SUCCESS. The build, full test suite, M10.2/M10.3 gates, EXE verification, CI-host smoke and target-package upload all passed. This is CI-host evidence only, not target-device acceptance.
+- Added package-provenance metadata to the one-click diagnostics JSON. When running as a frozen EXE, it reads only the adjacent package_manifest.json, validates the M10.4 schema/source SHA/run ID/name/hash fields, and compares the manifest hash with the already-computed running EXE SHA-256. Missing, malformed or mismatched manifests remain explicitly unavailable/mismatch; source mode reports not_applicable.
+- The report labels the manifest unsigned and explicitly says it is not a digital signature. No network, app launch, click, audio capture, extra observer, or paid provider was added.
+- Added regressions for matching package, hash mismatch, missing manifest, and source-mode behavior. Focused tests and the new exact-HEAD CI are pending.
+- **M10.4 remains ACTIVE / BLOCKED** until the supported physical Windows PC runs the exact package and returns package-matched preflight, diagnostic and complete manual evidence for review. M10.5 and M10.6 remain NOT STARTED.
+- **Next single action:** validate these focused regressions and the exact-HEAD workflow, then run the exact artifact on the supported Windows PC and return the three M10.4 JSON reports.
+
+
+## M10.4 — Surface package provenance and fail fast on M10.4 regressions (2026-12-03)
+
+- Follow-up starts from live `updated` HEAD `3417d705b0a2c0b6c65cab35f3378897d2281087`. Exact-SHA [Actions run #727](https://github.com/snchat78-svg/Vyom/actions/runs/47032527975) was still running its full test suite when this follow-up was prepared; no pass/fail result is claimed for that SHA. The new push supersedes it under the workflow's newest-commit concurrency policy.
+- The one-click diagnostics now exposes package provenance as an explicit automated check as well as JSON metadata: `pass` only when the running EXE SHA-256 matches the adjacent package manifest, `info` for source-mode runs, and `fail` for missing, invalid, or mismatched packaged metadata. Matched status text explicitly says the manifest is unsigned and not a digital signature.
+- Hardened manifest parsing: schema version must be an actual integer (not Python's `true == 1` case), and workflow run IDs are bounded to 1–20 decimal digits before integer conversion. Malformed or oversized metadata returns an unavailable result instead of escaping into diagnostics.
+- Added regressions for ambiguous/oversized metadata and for the visible `pass/info/fail` diagnostic status. Updated report test fixtures to include the expanded diagnostics result contract.
+- Added a focused M10.4 test step before the full pytest suite in GitHub Actions. A focused failure now stops before the longer full-suite and EXE build stages; the full suite remains required and has not been removed.
+- **M10.4 remains ACTIVE / BLOCKED** until the supported physical Windows PC runs an exact-HEAD package and supplies package-matched preflight, diagnostics and complete manual evidence for review. M10.5 and M10.6 remain NOT STARTED.
+- **Next single action:** validate the focused M10.4 tests and full exact-HEAD workflow, then use that exact artifact on the supported Windows PC and return the three M10.4 JSON reports.
+
+
+## M10.4 — Correct package-provenance diagnostic test facts (2026-12-03)
+
+- Live `updated` HEAD was `247919c19bc504417ec08f716582781e473fb0e8`; exact-SHA [Actions run #728](https://github.com/snchat78-svg/Vyom/actions/runs/47033244537) completed **FAILURE** at the new focused M10.4 step: **63 passed, 4 failed, 4 warnings, 24 subtests**. Syntax, core imports and voice imports passed. Full suite, benchmarks, EXE build and artifacts were correctly skipped after the focused gate failed.
+- All four failures had the same test-fixture cause: the mocked `_system_facts()` result in the package-provenance status test omitted required `python_implementation` and `python_version` fields read by `collect_automated_diagnostics()`. No runtime safety or package-matching failure was shown.
+- Corrected the fixture to provide the complete system-facts contract, including OS/version, architecture, Python implementation/version, frozen-executable flag and memory data. Runtime behavior is unchanged.
+- **M10.4 remains ACTIVE / BLOCKED** pending a new exact-SHA focused/full CI and fresh package-matched evidence from the supported physical Windows PC. M10.5 and M10.6 remain NOT STARTED.
+- **Next single action:** validate the corrected focused regression and full exact-HEAD workflow, then use only its exact package for target-device preflight and acceptance evidence.

@@ -155,9 +155,12 @@ def main():
     _safe_print("Available modes:")
     _safe_print("1. Text mode")
     _safe_print("2. Voice mode")
+    _safe_print("3. Run one-click diagnostics")
     _safe_print("")
     _safe_print("Type a normal command to use text mode.")
     _safe_print("Type 'voice' to start voice mode.")
+    _safe_print("Type 'diagnostics' or '3' to run the one-click self-test.")
+    _safe_print("Type 'audio test' to test the Windows tone, English SAPI and Hindi TTS routes.")
     _safe_print("Type 'exit' to close Vyom.")
     _safe_print("")
 
@@ -202,6 +205,61 @@ def main():
 
             _safe_print("Vyom : Goodbye")
             break
+
+        # ========================================================
+        # M10.4 AUDIO OUTPUT TEST
+        # ========================================================
+
+        if command_lower in (
+            "audio test",
+            "speaker test",
+            "tts test",
+            "test audio",
+        ):
+            audio_report = voice_controller.text_to_speech.run_audio_diagnostic()
+            _safe_print("")
+            _safe_print("VYOM AUDIO OUTPUT TEST")
+            for route_name in ("tone", "english_sapi", "hindi_tts"):
+                route = audio_report.get(route_name) or {}
+                _safe_print(
+                    "[%s] %s: %s"
+                    % (
+                        "API OK" if route.get("success") else "FAILED",
+                        route_name,
+                        route.get("message") or route.get("stage") or "no detail",
+                    )
+                )
+            _safe_print(
+                "IMPORTANT: API completion does not prove that sound was audible."
+            )
+            try:
+                heard = input(
+                    "What did you actually hear? [both/tone/english/hindi/none]: "
+                ).strip().lower()
+            except (EOFError, KeyboardInterrupt):
+                heard = "not_reported"
+            if heard not in {"both", "tone", "english", "hindi", "none"}:
+                heard = "not_reported"
+            _safe_print("Manual audibility observation: " + heard)
+            _safe_print("")
+            continue
+
+        # ========================================================
+        # M10.4 ONE-CLICK DEVICE DIAGNOSTICS
+        # ========================================================
+
+        if command_lower in (
+            "3",
+            "diagnostics",
+            "self test",
+            "run diagnostics",
+            "system check",
+        ):
+            from tools.diagnostic_runner import run_diagnostics
+
+            run_diagnostics()
+            _safe_print("")
+            continue
 
         # ========================================================
         # EXPLICIT MEMORY CONSENT (TYPED TEXT ONLY)

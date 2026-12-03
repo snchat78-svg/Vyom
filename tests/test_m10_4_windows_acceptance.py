@@ -38,6 +38,15 @@ def test_m10_4_evidence_notes_are_bounded_and_credential_like_text_is_redacted()
     assert "Do not enter passwords, API keys, private transcripts, or personal file contents." in SCRIPT
 
 
+def test_m10_4_manual_collector_includes_the_documented_screen_observation_gate():
+    checklist = (
+        ROOT / "docs" / "VYOM_M10_4_WINDOWS_ACCEPTANCE.md"
+    ).read_text(encoding="utf-8")
+
+    assert 'id = "screen_observation"' in SCRIPT
+    assert "| screen_observation |" in checklist
+
+
 def test_m10_4_workflow_builds_and_uploads_single_target_device_package():
     workflow = (ROOT / ".github" / "workflows" / "vyom.yml").read_text(encoding="utf-8")
     package_readme = (
@@ -56,3 +65,85 @@ def test_m10_4_workflow_builds_and_uploads_single_target_device_package():
     assert "-CollectManualEvidence" in package_readme
     assert "not_run" in package_readme
     assert "M10_4_preflight.json" in package_readme
+    assert "package_manifest.json" in package_readme
+    assert "-RequirePackageManifest" in package_readme
+
+
+
+def test_m10_4_package_manifest_is_required_for_manual_acceptance_and_binds_the_exe_hash():
+    assert '[switch]$RequirePackageManifest' in SCRIPT
+    assert '$packageManifestRequired = ($RequirePackageManifest -or $CollectManualEvidence)' in SCRIPT
+    assert 'package_manifest.json' in SCRIPT
+    assert 'check_id = "package_manifest_match"' in SCRIPT
+    assert 'expected_exe_sha256 = $packageManifestExpectedHash' in SCRIPT
+    assert 'actual_exe_sha256 = $exeHash' in SCRIPT
+    assert 'target_device_blocked_package_manifest' in SCRIPT
+    assert 'skipped_package_manifest_unverified' in SCRIPT
+    assert 'if ($scriptExitCode -eq 0) { $scriptExitCode = 3 }' in SCRIPT
+
+
+def test_m10_4_workflow_generates_package_manifest_from_exact_commit_and_executable_hash():
+    workflow = (ROOT / ".github" / "workflows" / "vyom.yml").read_text(encoding="utf-8")
+    assert '$sourceCommit = [string]$env:GITHUB_SHA' in workflow
+    assert '$workflowRunId = [long]$env:GITHUB_RUN_ID' in workflow
+    assert 'exe_sha256 = $exeHash' in workflow
+    assert 'package_manifest.json' in workflow
+
+
+
+def test_m10_4_manual_evidence_requires_a_successful_clean_exit_smoke():
+    manual_collection = SCRIPT.split(
+        "if ($CollectManualEvidence) {", 1
+    )[1].split("$manualStatuses =", 1)[0]
+
+    gate = 'elseif (-not $AttemptLaunchSmokeTest -or $launch.status -ne "pass") {'
+    assert gate in manual_collection
+    assert '"target_device_blocked_launch_smoke"' in manual_collection
+    assert '$item.status = "block"' in manual_collection
+    assert "harmless launch/clean-exit smoke test did not pass." in manual_collection
+    assert "harmless launch/clean-exit smoke test was not run." in manual_collection
+    assert manual_collection.index(gate) < manual_collection.index(
+        'Write-Host "TARGET-DEVICE ACCEPTANCE'
+    )
+
+
+def test_m10_4_manual_status_requires_usable_non_sensitive_observation():
+    manual_collection = SCRIPT.split(
+        "if ($CollectManualEvidence) {", 1
+    )[1].split("$manualStatuses =", 1)[0]
+
+    assert "required for pass/fail/block" in manual_collection
+    assert "$noteWasRedacted = $false" in manual_collection
+    assert "([string]::IsNullOrWhiteSpace($enteredNote) -or $noteWasRedacted)" in manual_collection
+    assert '$item.status = "not_run"' in manual_collection
+    assert "usable non-sensitive observation is required" in manual_collection
+
+
+
+def test_m10_4_launch_smoke_report_does_not_persist_raw_process_output():
+    assert "stdout_excerpt" not in SCRIPT
+    assert "stderr_excerpt" not in SCRIPT
+    assert "error_type = $null" in SCRIPT
+    assert "$launch.error_type = $_.Exception.GetType().Name" in SCRIPT
+    assert "$null = $stderrTask.Result" in SCRIPT
+    assert "goodbye_detected = $false" in SCRIPT
+
+    acceptance = (
+        ROOT / "docs" / "VYOM_M10_4_WINDOWS_ACCEPTANCE.md"
+    ).read_text(encoding="utf-8")
+    assert "Neither stream is copied into the JSON report" in acceptance
+
+
+
+def test_m10_4_report_is_staged_and_committed_atomically():
+    output_writer = SCRIPT.split(
+        "$json = ConvertTo-Json -InputObject $report -Depth 8", 1
+    )[1].split('Write-Host ("M10.4 preflight report written: "', 1)[0]
+
+    assert "$temporaryOutputPath = Join-Path $outputDirectory" in output_writer
+    assert "[System.IO.Path]::GetFileName($outputFullPath)" in output_writer
+    assert "WriteAllText($temporaryOutputPath" in output_writer
+    assert "[System.IO.File]::Replace($temporaryOutputPath, $outputFullPath, $null)" in output_writer
+    assert "[System.IO.File]::Move($temporaryOutputPath, $outputFullPath)" in output_writer
+    assert "finally {" in output_writer
+    assert "Remove-Item -LiteralPath $temporaryOutputPath -Force -ErrorAction SilentlyContinue" in output_writer

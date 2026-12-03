@@ -172,6 +172,44 @@ def _sync_pending_selection_context(target=None):
         pass
 
 
+def _observed_foreground_window():
+    """Return the live foreground HWND/title, preferring the Win32 source.
+
+    UI Automation is a separate observer and may fail while Win32 foreground
+    identity remains available. Do not substitute a remembered spoken target
+    for the active window; close-current must be based on an observed HWND.
+    """
+    foreground_reader = getattr(tool_manager, "_foreground_snapshot", None)
+    if callable(foreground_reader):
+        try:
+            value = foreground_reader()
+            if isinstance(value, dict) and value.get("hwnd") and str(value.get("title") or "").strip():
+                return dict(value), "win32_foreground"
+        except Exception:
+            pass
+
+    try:
+        snapshot = autonomous_agent.world_state.snapshot(
+            autonomous_agent.context.snapshot(),
+            mission_state=autonomous_agent.mission_runtime.snapshot(),
+            include_ui=True,
+            include_clipboard=False,
+        )
+        ui = snapshot.get("ui") if isinstance(snapshot.get("ui"), dict) else {}
+        # A foreground race during UIA capture invalidates the entire snapshot.
+        # Do not close using controls/windows from a mixed observation.
+        if ui.get("available") is True and ui.get("coherent") is True:
+            value = ui.get("active_window") or snapshot.get("current_window") or {}
+            if isinstance(value, dict) and value.get("hwnd") and str(
+                value.get("title") or value.get("name") or ""
+            ).strip():
+                return dict(value), "world_state_ui"
+    except Exception:
+        pass
+
+    return {}, "foreground_unavailable"
+
+
 # =============================================================
 # NATURAL RESPONSE
 # =============================================================
@@ -274,18 +312,20 @@ def _recovery_confirmation_response(command, recovery, metadata=None):
             messages = {
                 "english": (
                     "A recovery marker from the previous Vyom session was found, but the original mission plan "
-                    "was intentionally not stored. Vyom cannot safely retry it after restart. Check the current "
-                    "window, then reply 'already happened' only if confirmed, or 'cancel recovery' to stop without replay."
+                    "was intentionally not stored. Vyom cannot safely retry it after restart. New computer actions stay paused until you resolve this. "
+                    "Check the current window, then reply 'already happened' only if confirmed, or 'cancel recovery' to stop without replay."
                 ),
                 "hindi": (
                     "पिछले Vyom session का recovery marker मिला है, लेकिन सुरक्षा के लिए पुराना mission plan सेव नहीं किया गया था। "
-                    "Restart के बाद Vyom इसे सुरक्षित रूप से retry नहीं कर सकता। Current window जाँचें; पुष्टि होने पर ही "
-                    "'हो गया' कहें, या बिना replay रोकने के लिए 'रहने दो' कहें।"
+                    "Restart के बाद Vyom इसे सुरक्षित रूप से retry नहीं कर सकता। इसलिए नए computer actions रुके हैं। "
+                    "Current window जाँचें; पुराना action सच में हो चुका हो तभी 'हो गया' कहें, अन्यथा इसे बिना replay हटाकर "
+                    "नए काम शुरू करने के लिए 'रहने दो' कहें।"
                 ),
                 "hinglish": (
                     "Pichhle Vyom session ka recovery marker mila, lekin safety ke liye original mission plan save nahi tha. "
-                    "Restart ke baad Vyom isse safely retry nahi kar sakta. Current window check karein; confirm ho tabhi "
-                    "'ho gaya' bolein, ya bina replay rokne ke liye 'rehne do' bolein."
+                    "Restart ke baad Vyom isse safely retry nahi kar sakta, isliye naye computer actions pause hain. "
+                    "Current window check karein; purana action sach mein hua ho tabhi 'ho gaya' bolein. Warna bina replay "
+                    "recovery hatakar naye kaam shuru karne ke liye 'rehne do' bolein."
                 ),
             }
         response = _structured_response(
@@ -741,17 +781,57 @@ def _execute_internal(
             status="exit_session",
         )
 
-    # Resolve any uncertain prior action before normal intent/goal routing.
+    # Resolve uncertain prior actions before normal command routing. A replay
+    # lock blocks every computer action, but it need not block harmless
+    # read-only conversation or factual questions. These are admitted only
+    # when the real IntentEngine explicitly classifies the complete utterance
+    # as "conversation"; unknown, screen, selection and all action intents
+    # continue through the fail-closed recovery handler.
     recovery_handler = getattr(
         autonomous_agent,
         "handle_recovery_confirmation",
         None,
     )
+    recovery_readonly_intent = None
     if callable(recovery_handler):
-        recovery = recovery_handler(command)
-        if recovery is not None:
-            _trace_sink_update(trace_sink, routing_path="recovery_confirmation")
-            return _recovery_confirmation_response(command, recovery, metadata)
+        recovery_lock = {}
+        try:
+            recovery_lock = (
+                autonomous_agent.mission_runtime.snapshot().get("replay_lock")
+                or {}
+            )
+        except Exception:
+            recovery_lock = {}
+
+        if isinstance(recovery_lock, dict) and recovery_lock.get("active") is True:
+            try:
+                normalized_for_recovery = intent_engine._normalize(command)
+                read_only_candidate = bool(
+                    intent_engine._conversation(normalized_for_recovery)
+                    or intent_engine._is_information_question_text(normalized_for_recovery)
+                )
+            except Exception:
+                read_only_candidate = False
+
+            if read_only_candidate:
+                try:
+                    candidate = (
+                        intent_engine.detect(command, metadata=metadata)
+                        if metadata is not None
+                        else intent_engine.detect(command)
+                    )
+                    if isinstance(candidate, dict) and str(
+                        candidate.get("intent") or ""
+                    ).strip().lower() == "conversation":
+                        recovery_readonly_intent = candidate
+                except Exception:
+                    recovery_readonly_intent = None
+
+        if recovery_readonly_intent is None:
+            recovery = recovery_handler(command)
+            if recovery is not None:
+                _trace_sink_update(trace_sink, routing_path="recovery_confirmation")
+                return _recovery_confirmation_response(command, recovery, metadata)
 
     # =========================================================
     # GOAL / COMMAND ROUTING
@@ -766,7 +846,9 @@ def _execute_internal(
 
     try:
 
-        if metadata is not None:
+        if recovery_readonly_intent is not None:
+            intent = recovery_readonly_intent
+        elif metadata is not None:
             intent = intent_engine.detect(
                 command,
                 metadata=metadata,
@@ -928,52 +1010,21 @@ def _execute_internal(
 
     if intent_type == "close_current":
 
-        # Prefer the actual foreground window over stale remembered app/file
-        # names. This is what lets "PDF khol diya -> close" close the window
-        # that is actually on screen, even when the opened file is not a
-        # process name.
-        active_window = {}
-        try:
-            snapshot = autonomous_agent.world_state.snapshot(
-                autonomous_agent.context.snapshot(),
-                mission_state=autonomous_agent.mission_runtime.snapshot(),
-                include_ui=True,
-                include_clipboard=False,
-            )
-            active_window = snapshot.get("current_window") or {}
-            if not active_window:
-                active_window = (
-                    snapshot.get("ui", {}).get("active_window", {})
-                    if isinstance(snapshot.get("ui"), dict)
-                    else {}
-                )
-        except Exception:
-            active_window = {}
-
-        current_app = getattr(
-            autonomous_agent.context,
-            "current_app",
-            None
-        )
-        current_file = getattr(
-            autonomous_agent.context,
-            "current_file",
-            None
-        )
-
+        active_window, observation_source = _observed_foreground_window()
         target = str(
             active_window.get("title")
-            or current_app
-            or current_file
+            or active_window.get("name")
             or ""
         ).strip()
         hwnd = active_window.get("hwnd")
 
-        if not target and not hwnd:
-
-            return response_engine.failure_response(
-                command,
-                "No current window is available to close."
+        if not target or not hwnd:
+            return _structured_response(
+                "मैं वर्तमान foreground window की पहचान verify नहीं कर पाया, इसलिए किसी application को अनुमान से बंद नहीं किया।",
+                success=False,
+                stage="close_current_window_unavailable",
+                status="failed",
+                result={"observation_source": observation_source},
             )
 
         close_intent = {
@@ -981,51 +1032,42 @@ def _execute_internal(
             "target": target,
         }
 
+        capability_executor = getattr(
+            autonomous_agent,
+            "capability_executor",
+            None,
+        )
+        execute_capability = getattr(capability_executor, "execute", None)
+        if not callable(execute_capability):
+            return _structured_response(
+                "Verified Windows window-close capability उपलब्ध नहीं है।",
+                success=False,
+                stage="close_capability_unavailable",
+                status="failed",
+            )
+
         try:
-            capability_executor = getattr(
-                autonomous_agent,
-                "capability_executor",
-                None,
-            )
-
-            execute_capability = getattr(
-                capability_executor,
-                "execute",
-                None,
-            )
-
-            if callable(execute_capability):
-                close_action = {
-                    "action": "close_application",
-                    "capability": "windows_ui",
-                    "target": target,
-                    "args": {},
+            raw = execute_capability({
+                "action": "close_application",
+                "capability": "windows_ui",
+                "target": target,
+                "args": {"hwnd": hwnd},
+            })
+            if not isinstance(raw, dict):
+                raw = {
+                    "success": False,
+                    "stage": "close_result_invalid",
+                    "message": "Windows did not return a verifiable window-close result.",
                 }
-                if hwnd:
-                    close_action["args"]["hwnd"] = hwnd
-                raw = execute_capability(close_action)
-            else:
-                raw = tool_manager.execute(close_intent)
-
-            if isinstance(raw, dict) and raw.get("success"):
+            if raw.get("success") is True:
                 try:
                     autonomous_agent.context.last_success = True
                     autonomous_agent.context.last_result = raw
                 except Exception:
                     pass
-
-            return _natural_response(
-                command,
-                raw,
-                close_intent
-            )
-
+            return _natural_response(command, raw, close_intent)
         except Exception as error:
-
-            return response_engine.failure_response(
-                command,
-                str(error)
-            )
+            return response_engine.failure_response(command, str(error))
 
     # =========================================================
     # CONVERSATION
@@ -1150,152 +1192,202 @@ def _execute_internal(
     if intent_type in fast_intents:
         _trace_sink_update(trace_sink, routing_path="deterministic_fast_lane")
 
-        target = str(
-            intent.get(
-                "target",
-                ""
-            ) or ""
-        ).strip()
-
-        # -----------------------------------------------------
-        # Missing target
-        # -----------------------------------------------------
-
+        target = str(intent.get("target") or "").strip()
         if not target:
-
             if intent_type == "open":
-
                 return _structured_response(
                     "ज़रूर। बताइए, क्या खोलना है?",
                     success=False,
                     stage="needs_clarification",
                     status="needs_clarification",
                 )
-
             if intent_type == "search_file":
-
                 return _structured_response(
                     "ज़रूर। बताइए, कौन-सी फ़ाइल खोजनी है?",
                     success=False,
                     stage="needs_clarification",
                     status="needs_clarification",
                 )
-
             if intent_type == "close_app":
-
                 current_app = getattr(
                     autonomous_agent.context,
                     "current_app",
-                    None
+                    None,
                 )
-
-                if current_app:
-
-                    intent = {
-                        "intent": "close_app",
-                        "target": str(
-                            current_app
-                        )
-                    }
-
-                else:
-
-                    return _failure_response(command, "No application was specified to close.", stage="needs_clarification")
+                if not current_app:
+                    return _structured_response(
+                        "किस application को बंद करना है? उसका नाम बताइए।",
+                        success=False,
+                        stage="needs_clarification",
+                        status="needs_clarification",
+                    )
+                intent = {"intent": "close_app", "target": str(current_app)}
+                target = str(current_app).strip()
 
         try:
-
-            # Record current context before execution.
             autonomous_agent.context.set_current_target(
-                intent.get(
-                    "target",
-                    ""
-                )
+                intent.get("target", "")
             )
-
             if intent_type == "open":
-
-                autonomous_agent.context.set_current_app(
-                    intent.get(
-                        "target",
-                        ""
-                    )
-                )
-
+                autonomous_agent.context.set_current_app(intent.get("target", ""))
             elif intent_type in (
                 "open_file",
                 "search_file",
-                "search_and_open_file"
+                "search_and_open_file",
             ):
-
-                autonomous_agent.context.set_current_file(
-                    intent.get(
-                        "target",
-                        ""
-                    )
-                )
+                autonomous_agent.context.set_current_file(intent.get("target", ""))
 
             raw_result = None
 
-            # For an explicit close target, prefer the live generic UI
-            # capability when the target resolves to an observed window.
-            # This avoids treating document-viewer processes (for example a
-            # PDF opened by an associated application) as if the document
-            # filename itself were a Windows process name.
             if intent_type == "close_app":
-                try:
-                    capability_executor = getattr(
-                        autonomous_agent,
-                        "capability_executor",
-                        None,
-                    )
-                    execute_capability = getattr(
-                        capability_executor,
-                        "execute",
-                        None,
-                    )
-                    if callable(execute_capability):
+                # Spoken app names are resolved against the actual foreground
+                # window. A noisy transcript is never converted into an .exe
+                # name and is never handed to ProcessManager for termination.
+                capability_executor = getattr(
+                    autonomous_agent,
+                    "capability_executor",
+                    None,
+                )
+                execute_capability = getattr(capability_executor, "execute", None)
+
+                if not callable(execute_capability):
+                    raw_result = {
+                        "success": False,
+                        "stage": "close_capability_unavailable",
+                        "message": "Verified Windows window-close capability is unavailable.",
+                    }
+                else:
+                    active_window = {}
+                    try:
                         ui_snapshot = autonomous_agent.world_state.snapshot(
                             autonomous_agent.context.snapshot(),
                             mission_state=autonomous_agent.mission_runtime.snapshot(),
                             include_ui=True,
                             include_clipboard=False,
                         )
-                        active_window = ui_snapshot.get("current_window") or {}
-                        active_title = str(active_window.get("title") or "").strip()
-                        target_text = str(intent.get("target") or "").strip()
-                        live_match = bool(
-                            active_window.get("hwnd")
-                            and target_text
+                        ui_observation = (
+                            ui_snapshot.get("ui")
+                            if isinstance(ui_snapshot.get("ui"), dict)
+                            else {}
+                        )
+                        if (
+                            ui_observation.get("available") is True
+                            and ui_observation.get("coherent") is True
+                        ):
+                            active_window = (
+                                ui_observation.get("active_window")
+                                or ui_snapshot.get("current_window")
+                                or {}
+                            )
+                    except Exception:
+                        active_window = {}
+
+                    resolver = getattr(
+                        tool_manager,
+                        "_resolve_foreground_for_close",
+                        None,
+                    )
+                    if callable(resolver):
+                        resolution = resolver(target, active_window)
+                    else:
+                        foreground = {}
+                        foreground_reader = getattr(
+                            tool_manager,
+                            "_foreground_snapshot",
+                            None,
+                        )
+                        if callable(foreground_reader):
+                            try:
+                                foreground = foreground_reader() or {}
+                            except Exception:
+                                foreground = {}
+                        matcher = getattr(
+                            tool_manager,
+                            "_foreground_matches_target",
+                            None,
+                        )
+                        matched = bool(
+                            foreground.get("hwnd")
                             and (
-                                target_text.lower() in active_title.lower()
-                                or active_title.lower() in target_text.lower()
+                                matcher(target, foreground)
+                                if callable(matcher)
+                                else str(foreground.get("title") or "").casefold() == target.casefold()
                             )
                         )
-                        if live_match:
+                        resolution = {
+                            "success": matched,
+                            "window": foreground if matched else {},
+                            "observed_title": str(foreground.get("title") or ""),
+                        }
+
+                    if isinstance(resolution, dict) and resolution.get("success") is True:
+                        matched_window = resolution.get("window") or {}
+                        hwnd = matched_window.get("hwnd")
+                        if hwnd:
                             close_action = {
                                 "action": "close_application",
                                 "capability": "windows_ui",
-                                "target": active_title or target_text,
-                                "args": {"hwnd": active_window.get("hwnd")},
+                                "target": str(
+                                    matched_window.get("title")
+                                    or matched_window.get("name")
+                                    or target
+                                ),
+                                "args": {"hwnd": hwnd},
                             }
-                            candidate = execute_capability(close_action)
-                            if isinstance(candidate, dict) and candidate.get("success"):
-                                raw_result = candidate
-                except Exception:
-                    raw_result = None
+                            try:
+                                candidate = execute_capability(close_action)
+                                raw_result = (
+                                    candidate
+                                    if isinstance(candidate, dict)
+                                    else {
+                                        "success": False,
+                                        "stage": "close_result_invalid",
+                                        "message": "Windows did not return a verifiable window-close result.",
+                                    }
+                                )
+                            except Exception as error:
+                                raw_result = {
+                                    "success": False,
+                                    "stage": "close_execution_error",
+                                    "message": str(error)[:240],
+                                }
+                        else:
+                            raw_result = {
+                                "success": False,
+                                "stage": "close_hwnd_missing",
+                                "message": "The foreground match did not include a live window handle.",
+                            }
+                    else:
+                        observed_title = (
+                            str(resolution.get("observed_title") or "")
+                            if isinstance(resolution, dict) else ""
+                        )
+                        raw_result = {
+                            "success": False,
+                            "stage": "close_target_not_matched",
+                            "message": (
+                                "मैंने '%s' सुना, लेकिन सामने खुली window '%s' उससे match नहीं हुई। "
+                                "सुरक्षा के लिए मैंने किसी process को अनुमान से बंद नहीं किया।"
+                                % (target, observed_title or "अज्ञात")
+                            ),
+                            "target": target,
+                            "observed_title": observed_title,
+                            "verification": {
+                                "verified": False,
+                                "method": "live_foreground_target_match",
+                            },
+                        }
 
             if raw_result is None:
                 if intent_type == "open" and isinstance(tool_manager, ToolManager):
                     log(
                         "[EXEC] STRUCTURED APP OPEN START: %s"
                         % str(intent.get("target") or "").encode(
-                            "unicode_escape", errors="backslashreplace"
+                            "unicode_escape",
+                            errors="backslashreplace",
                         ).decode("ascii")
                     )
-                    raw_result = tool_manager.execute(
-                        intent,
-                        structured=True,
-                    )
+                    raw_result = tool_manager.execute(intent, structured=True)
                     log(
                         "[EXEC] STRUCTURED APP OPEN END: success=%s stage=%s"
                         % (
@@ -1308,28 +1400,11 @@ def _execute_internal(
                 else:
                     raw_result = tool_manager.execute(intent)
 
-            # -------------------------------------------------
-            # Sync selection state immediately.
-            # -------------------------------------------------
-
-            _sync_pending_selection_context(
-                intent.get(
-                    "target"
-                )
-            )
-
-            return _natural_response(
-                command,
-                raw_result,
-                intent
-            )
+            _sync_pending_selection_context(intent.get("target"))
+            return _natural_response(command, raw_result, intent)
 
         except Exception as error:
-
-            return response_engine.failure_response(
-                command,
-                str(error)
-            )
+            return response_engine.failure_response(command, str(error))
 
     # =========================================================
     # NATURAL / COMPLEX GOAL

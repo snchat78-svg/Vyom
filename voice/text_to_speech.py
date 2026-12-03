@@ -415,18 +415,71 @@ class TextToSpeech:
                 stream.write(audio)
                 stream.flush()
 
+            # Validate PCM before playback. A successful PlaySound return does
+            # not prove that the selected physical speaker was audible.
+            import wave
+            with wave.open(temporary_path, "rb") as wav_file:
+                channels = wav_file.getnchannels()
+                sample_width = wav_file.getsampwidth()
+                sample_rate = wav_file.getframerate()
+                frame_count = wav_file.getnframes()
+                compression = wav_file.getcomptype()
+                if (
+                    channels not in (1, 2)
+                    or sample_width not in (1, 2, 3, 4)
+                    or sample_rate < 8000
+                    or frame_count <= 0
+                    or compression != "NONE"
+                ):
+                    raise RuntimeError("eSpeak NG returned unsupported/empty PCM audio")
+                duration = frame_count / float(sample_rate)
+                if duration < 0.10 or duration > 180:
+                    raise RuntimeError("eSpeak NG WAV duration is outside safe limits")
+                sample_data = wav_file.readframes(min(frame_count, sample_rate))
+                if sample_width == 1:
+                    has_signal = any(sample != 128 for sample in sample_data)
+                else:
+                    has_signal = any(sample_data)
+                if not has_signal:
+                    raise RuntimeError("eSpeak NG WAV contains digital silence")
+
             flags = getattr(winsound, "SND_FILENAME", 0) | getattr(winsound, "SND_SYNC", 0)
             winsound.PlaySound(temporary_path, flags)
-            self._log("Hindi WAV playback completed through Windows audio.")
+            self._log(
+                "Hindi WAV playback API returned. Physical speaker audibility "
+                "still requires user confirmation."
+            )
             return {
-                "success": True, "text": str(text),
-                "message": "Speech rendered and played with local eSpeak NG Hindi voice.",
+                "success": True,
+                "stage": "playback_api_completed",
+                "audio_output_status": "audibility_unverified",
+                "audible_output_verified": False,
+                "text": str(text),
+                "message": (
+                    "Hindi WAV was validated and the Windows playback API returned; "
+                    "physical speaker audibility is not independently verified."
+                ),
+                "audio": {
+                    "channels": channels,
+                    "sample_width_bytes": sample_width,
+                    "sample_rate_hz": sample_rate,
+                    "duration_seconds": round(duration, 3),
+                    "non_silent": True,
+                },
             }
         except Exception as error:
-            self._log("Hindi WAV playback path failed: " + type(error).__name__)
+            detail = str(error or "").strip()
+            if temporary_path:
+                detail = detail.replace(temporary_path, "<temporary-audio>")
+            summary = "Hindi WAV playback failed: " + type(error).__name__
+            if detail:
+                summary += ": " + detail[:160]
+            self._log(summary)
             return {
-                "success": False, "text": str(text or ""),
-                "message": "Hindi WAV playback failed: " + type(error).__name__,
+                "success": False,
+                "stage": "wav_playback_failed",
+                "text": str(text or ""),
+                "message": summary,
             }
         finally:
             if temporary_path:
@@ -443,7 +496,9 @@ class TextToSpeech:
                 "Install eSpeak NG (Windows x64) or add a genuine Hindi SAPI voice."
             )
             return {
-                "success": False, "text": str(text or ""),
+                "success": False,
+                "stage": "hindi_voice_unavailable",
+                "text": str(text or ""),
                 "message": "Hindi TTS voice is not installed. Install eSpeak NG or a compatible Hindi SAPI voice.",
             }
         try:
@@ -452,20 +507,44 @@ class TextToSpeech:
                 wav_result = self._speak_with_espeak_wav(executable, text)
                 if wav_result.get("success"):
                     return wav_result
-                self._log("WAV playback failed; falling back to direct eSpeak playback.")
+                message = str(
+                    wav_result.get("message")
+                    or "Windows Hindi audio playback was unavailable."
+                )
+                self._log(
+                    "Hindi eSpeak WAV route failed; requesting Windows SAPI "
+                    "backup instead of reporting direct-process success."
+                )
+                return {
+                    "success": False,
+                    "stage": "windows_audio_route_failed",
+                    "fallback": "windows_sapi",
+                    "text": str(text),
+                    "message": message,
+                }
 
             self._log("Using local eSpeak NG Hindi voice (hi); no cloud TTS is used.")
             kwargs = {
                 "check": True, "capture_output": True, "text": True,
                 "timeout": max(15, min(45, int(len(str(text)) / 8) + 15)),
             }
-            if os.name == "nt":
-                kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
             subprocess.run([executable, "-v", "hi", str(text)], **kwargs)
-            return {"success": True, "text": str(text), "message": "Speech completed with local eSpeak NG Hindi voice."}
+            return {
+                "success": True,
+                "stage": "direct_espeak_process_completed",
+                "audio_output_status": "audibility_unverified",
+                "audible_output_verified": False,
+                "text": str(text),
+                "message": "Local eSpeak NG process completed; physical speaker audibility is not verified.",
+            }
         except Exception as error:
             self._log("eSpeak NG Hindi speech failed: " + type(error).__name__)
-            return {"success": False, "text": str(text or ""), "message": "Local Hindi TTS failed: " + type(error).__name__}
+            return {
+                "success": False,
+                "stage": "espeak_failed",
+                "text": str(text or ""),
+                "message": "Local Hindi TTS failed: " + type(error).__name__,
+            }
 
     def _select_voice_on_engine(self, engine, text):
         try:
@@ -517,6 +596,102 @@ class TextToSpeech:
                 self._log("Speech voice selected: " + str(getattr(selected, "name", selected.id)))
             except Exception as error:
                 self._log("Speech voice selection failed: " + str(error))
+
+    def _play_audio_test_tone(self):
+        """Play a short local PCM tone through the Windows default audio route."""
+        if os.name != "nt":
+            return {
+                "success": False,
+                "stage": "unsupported_platform",
+                "message": "The Windows speaker test is available only on Windows.",
+                "audible_output_verified": False,
+            }
+
+        temporary_path = None
+        try:
+            import math
+            import struct
+            import tempfile
+            import wave
+            import winsound
+
+            sample_rate = 22050
+            duration = 0.55
+            frequency = 880.0
+            frame_count = int(sample_rate * duration)
+            frames = bytearray()
+            for index in range(frame_count):
+                envelope = min(1.0, index / 350.0, (frame_count - index) / 350.0)
+                sample = int(10000 * envelope * math.sin(
+                    2.0 * math.pi * frequency * index / sample_rate
+                ))
+                frames.extend(struct.pack("<h", sample))
+
+            with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as stream:
+                temporary_path = stream.name
+
+            with wave.open(temporary_path, "wb") as wav_file:
+                wav_file.setnchannels(1)
+                wav_file.setsampwidth(2)
+                wav_file.setframerate(sample_rate)
+                wav_file.writeframes(bytes(frames))
+
+            flags = (
+                getattr(winsound, "SND_FILENAME", 0)
+                | getattr(winsound, "SND_SYNC", 0)
+            )
+            winsound.PlaySound(temporary_path, flags)
+            self._log(
+                "Speaker test tone playback API returned; physical audibility "
+                "must be confirmed by the user."
+            )
+            return {
+                "success": True,
+                "stage": "playback_api_completed",
+                "message": "Windows tone playback API returned.",
+                "audible_output_verified": False,
+            }
+        except Exception as error:
+            self._log("Speaker test tone failed: " + type(error).__name__)
+            return {
+                "success": False,
+                "stage": "playback_failed",
+                "message": "Windows tone playback failed: " + type(error).__name__,
+                "audible_output_verified": False,
+            }
+        finally:
+            if temporary_path:
+                try:
+                    os.unlink(temporary_path)
+                except OSError:
+                    pass
+
+    def run_audio_diagnostic(self):
+        """Exercise tone, English SAPI and the normal Hindi TTS route separately."""
+        tone = self._play_audio_test_tone()
+        english = self.speak("Vyom audio test. Can you hear this voice?")
+        hindi = self.speak("नमस्ते। यह व्योम की हिंदी आवाज़ जाँच है।")
+
+        return {
+            "tone": tone,
+            "english_sapi": {
+                "success": bool(english.get("success")) if isinstance(english, dict) else bool(english),
+                "stage": str(english.get("stage") or "sapi_call_completed") if isinstance(english, dict) else "sapi_call_completed",
+                "message": str(english.get("message") or "") if isinstance(english, dict) else "",
+                "audible_output_verified": False,
+            },
+            "hindi_tts": {
+                "success": bool(hindi.get("success")) if isinstance(hindi, dict) else bool(hindi),
+                "stage": str(hindi.get("stage") or "tts_call_completed") if isinstance(hindi, dict) else "tts_call_completed",
+                "message": str(hindi.get("message") or "") if isinstance(hindi, dict) else "",
+                "audible_output_verified": False,
+            },
+            "audibility_verified": False,
+            "next_step": (
+                "The user must report whether the tone, English voice, and Hindi voice "
+                "were actually audible."
+            ),
+        }
 
     # =========================================================
     # SPEAK
@@ -586,7 +761,18 @@ class TextToSpeech:
             engine.runAndWait()
             self._log("engine.runAndWait() COMPLETE")
 
-            return {"success": True, "text": text, "message": "Speech completed."}
+            self._log(
+                "SAPI synthesis/playback call completed; physical speaker audibility "
+                "still requires user confirmation."
+            )
+            return {
+                "success": True,
+                "stage": "sapi_call_completed",
+                "audio_output_status": "audibility_unverified",
+                "audible_output_verified": False,
+                "text": text,
+                "message": "SAPI speech call completed; audible output is not independently verified.",
+            }
 
         except Exception as error:
             self._log("Speech failed: " + str(error))

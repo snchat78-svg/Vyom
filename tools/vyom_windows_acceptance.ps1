@@ -2,7 +2,8 @@ param(
     [string]$ExePath = ".\dist\Vyom.exe",
     [string]$OutputPath = ".\M10_4_windows_preflight.json",
     [switch]$AttemptLaunchSmokeTest,
-    [switch]$CollectManualEvidence
+    [switch]$CollectManualEvidence,
+    [switch]$RequirePackageManifest
 )
 
 # Windows PowerShell 3-compatible, read-only host preflight + optional "exit" smoke test.
@@ -110,12 +111,69 @@ try {
     if ($scriptExitCode -eq 0) { $scriptExitCode = 1 }
 }
 
+
+$packageManifestRequired = ($RequirePackageManifest -or $CollectManualEvidence)
+$packageManifestStatus = "not_required"
+$packageManifestSourceCommit = $null
+$packageManifestRunId = $null
+$packageManifestExpectedHash = $null
+$packageManifestPath = Join-Path (Split-Path -Parent $MyInvocation.MyCommand.Path) "package_manifest.json"
+if (Test-Path -LiteralPath $packageManifestPath -PathType Leaf) {
+    try {
+        $manifest = Get-Content -LiteralPath $packageManifestPath -Raw | ConvertFrom-Json
+        $packageManifestSourceCommit = [string]$manifest.source_commit
+        $packageManifestRunId = [string]$manifest.workflow_run_id
+        $packageManifestExpectedHash = [string]$manifest.exe_sha256
+        $manifestSchemaValid = ([int]$manifest.schema_version -eq 1) -and ([string]$manifest.phase_id -eq "M10.4")
+        $manifestCommitValid = $packageManifestSourceCommit -match '^[0-9a-fA-F]{40}$'
+        $manifestRunValid = $packageManifestRunId -match '^[0-9]{1,20}$'
+        $manifestHashValid = $packageManifestExpectedHash -match '^[0-9a-fA-F]{64}$'
+        $manifestFileValid = ([string]$manifest.exe_file -eq [System.IO.Path]::GetFileName($exeFullPath))
+        $manifestHashMatches = ($null -ne $exeHash) -and ($packageManifestExpectedHash -eq $exeHash)
+        if ($manifestSchemaValid -and $manifestCommitValid -and $manifestRunValid -and $manifestHashValid -and $manifestFileValid -and $manifestHashMatches) {
+            $packageManifestStatus = "verified"
+            $checks.Add([ordered]@{
+                check_id = "package_manifest_match"
+                status = "pass"
+                detail = "The package manifest identifies the source commit and matches the exact executable SHA-256."
+                actual = $packageManifestSourceCommit
+            })
+        } else {
+            $packageManifestStatus = "mismatch"
+            $checks.Add([ordered]@{
+                check_id = "package_manifest_match"
+                status = "fail"
+                detail = "The package manifest is invalid or does not match the executable filename/hash."
+                actual = "manifest_mismatch"
+            })
+            if ($scriptExitCode -eq 0) { $scriptExitCode = 1 }
+        }
+    } catch {
+        $packageManifestStatus = "invalid"
+        $checks.Add([ordered]@{
+            check_id = "package_manifest_match"
+            status = "fail"
+            detail = "The package manifest could not be parsed or validated."
+            actual = $_.Exception.GetType().Name
+        })
+        if ($scriptExitCode -eq 0) { $scriptExitCode = 1 }
+    }
+} elseif ($packageManifestRequired) {
+    $packageManifestStatus = "missing"
+    $checks.Add([ordered]@{
+        check_id = "package_manifest_match"
+        status = "block"
+        detail = "A package manifest is required before launch or manual acceptance."
+        actual = "manifest_missing"
+    })
+    if ($scriptExitCode -eq 0) { $scriptExitCode = 3 }
+}
+
 $launch = [ordered]@{
     status = "not_attempted"
     exit_code = $null
     goodbye_detected = $false
-    stdout_excerpt = ""
-    stderr_excerpt = ""
+    error_type = $null
 }
 if ($AttemptLaunchSmokeTest) {
     if (-not $osSupported) {
@@ -124,6 +182,8 @@ if ($AttemptLaunchSmokeTest) {
         $launch.status = "skipped_missing_exe"
     } elseif ($exeSize -lt 100000) {
         $launch.status = "skipped_invalid_exe"
+    } elseif ($packageManifestStatus -ne "not_required" -and $packageManifestStatus -ne "verified") {
+        $launch.status = "skipped_package_manifest_unverified"
     } else {
         $process = $null
         try {
@@ -152,11 +212,9 @@ if ($AttemptLaunchSmokeTest) {
                 if ($scriptExitCode -eq 0) { $scriptExitCode = 1 }
             } else {
                 $stdoutText = [string]$stdoutTask.Result
-                $stderrText = [string]$stderrTask.Result
+                $null = $stderrTask.Result
                 $launch.exit_code = [int]$process.ExitCode
                 $launch.goodbye_detected = ($stdoutText -match "Vyom\s*:\s*Goodbye")
-                $launch.stdout_excerpt = $stdoutText.Substring(0, [math]::Min(800, $stdoutText.Length))
-                $launch.stderr_excerpt = $stderrText.Substring(0, [math]::Min(400, $stderrText.Length))
                 if ($process.ExitCode -eq 0 -and $launch.goodbye_detected) {
                     $launch.status = "pass"
                 } else {
@@ -166,7 +224,7 @@ if ($AttemptLaunchSmokeTest) {
             }
         } catch {
             $launch.status = "launch_error"
-            $launch.stderr_excerpt = $_.Exception.GetType().Name
+            $launch.error_type = $_.Exception.GetType().Name
             if ($scriptExitCode -eq 0) { $scriptExitCode = 1 }
         } finally {
             if ($null -ne $process) { $process.Dispose() }
@@ -191,6 +249,10 @@ if (-not $os) {
     $overall = "blocked_unsupported_os"
 } elseif (-not $exeExists -or $exeSize -lt 100000) {
     $overall = "blocked_missing_or_invalid_exe"
+} elseif ($packageManifestRequired -and $packageManifestStatus -ne "verified") {
+    $overall = "blocked_package_manifest"
+} elseif ($packageManifestStatus -eq "mismatch" -or $packageManifestStatus -eq "invalid") {
+    $overall = "blocked_package_manifest"
 } elseif ($AttemptLaunchSmokeTest -and $launch.status -ne "pass") {
     $overall = "launch_smoke_failed"
 } elseif ($AttemptLaunchSmokeTest) {
@@ -201,6 +263,7 @@ if (-not $os) {
 if ($exeFullPath) { $exeFileName = [System.IO.Path]::GetFileName($exeFullPath) } else { $exeFileName = [System.IO.Path]::GetFileName($ExePath) }
 
 $manualAcceptance = @(
+    [ordered]@{ id = "screen_observation"; status = "not_run"; note = "Read-only screen/UI observation; verify the active window and visible controls." },
     [ordered]@{ id = "typed_startup_and_exit"; status = "not_run"; note = "Safe text-mode launch and graceful exit." },
     [ordered]@{ id = "hindi_and_hinglish_text"; status = "not_run"; note = "Hindi, Roman Hindi, and Hinglish commands/replies." },
     [ordered]@{ id = "microphone_stt_and_tts"; status = "not_run"; note = "Actual microphone input and audible speech output." },
@@ -233,6 +296,29 @@ if ($CollectManualEvidence) {
         }
         $manualEvidenceEnvironment = "target_device_blocked_missing_exe"
         $manualEvidenceCollectedAtUtc = [DateTime]::UtcNow.ToString("o")
+    } elseif ($packageManifestRequired -and $packageManifestStatus -ne "verified") {
+        Write-Warning "Manual acceptance cannot proceed: the package manifest is missing or does not match this executable."
+        foreach ($item in $manualAcceptance) {
+            $item.status = "block"
+            $item.note = "Blocked because the package manifest was not verified against this executable."
+        }
+        $manualEvidenceEnvironment = "target_device_blocked_package_manifest"
+        $manualEvidenceCollectedAtUtc = [DateTime]::UtcNow.ToString("o")
+    } elseif (-not $AttemptLaunchSmokeTest -or $launch.status -ne "pass") {
+        if (-not $AttemptLaunchSmokeTest) {
+            Write-Warning "Manual acceptance cannot proceed: run the harmless launch/clean-exit smoke test first."
+            $launchBlockNote = "Blocked because the harmless launch/clean-exit smoke test was not run."
+        } else {
+            Write-Warning "Manual acceptance cannot proceed: the harmless launch/clean-exit smoke test did not pass."
+            $launchBlockNote = "Blocked because the harmless launch/clean-exit smoke test did not pass."
+        }
+        foreach ($item in $manualAcceptance) {
+            $item.status = "block"
+            $item.note = $launchBlockNote
+        }
+        $manualEvidenceEnvironment = "target_device_blocked_launch_smoke"
+        $manualEvidenceCollectedAtUtc = [DateTime]::UtcNow.ToString("o")
+        if ($scriptExitCode -eq 0) { $scriptExitCode = 1 }
     } else {
         $manualEvidenceEnvironment = "target_device_user_entered"
         $manualEvidenceCollectedAtUtc = [DateTime]::UtcNow.ToString("o")
@@ -250,14 +336,22 @@ if ($CollectManualEvidence) {
                 $item.status = "not_run"
                 Write-Warning "Unrecognized status; leaving this test not_run."
             }
-            $enteredNote = (Read-Host "Short non-sensitive observation (optional)").Trim()
+            $enteredNote = (Read-Host "Short non-sensitive observation (required for pass/fail/block)").Trim()
             if ($enteredNote.Length -gt 240) {
                 $enteredNote = $enteredNote.Substring(0, 240)
             }
+            $noteWasRedacted = $false
             if ($enteredNote -match '(?i)(password\s*[:=]|api[_ -]?key\s*[:=]|bearer\s+[A-Za-z0-9._-]{12,}|-----BEGIN .*PRIVATE KEY-----|sk-[A-Za-z0-9]{16,})') {
                 $enteredNote = "[redacted: note matched a credential-like pattern]"
+                $noteWasRedacted = $true
             }
-            $item.note = $enteredNote
+            if (($item.status -in @("pass", "fail", "block")) -and ([string]::IsNullOrWhiteSpace($enteredNote) -or $noteWasRedacted)) {
+                $item.status = "not_run"
+                $item.note = "Result not recorded: pass/fail/block requires a usable non-sensitive observation."
+                Write-Warning "Result left not_run because a usable non-sensitive observation is required."
+            } else {
+                $item.note = $enteredNote
+            }
         }
     }
 }
@@ -300,6 +394,15 @@ $report = [ordered]@{
         size_bytes = $exeSize
         sha256 = $exeHash
     }
+    package_manifest = [ordered]@{
+        file_name = "package_manifest.json"
+        required = $packageManifestRequired
+        status = $packageManifestStatus
+        source_commit = $packageManifestSourceCommit
+        workflow_run_id = $packageManifestRunId
+        expected_exe_sha256 = $packageManifestExpectedHash
+        actual_exe_sha256 = $exeHash
+    }
     launch_smoke_test = $launch
     checks = @($checks.ToArray())
     manual_acceptance = $manualAcceptance
@@ -319,7 +422,23 @@ try {
     }
     $json = ConvertTo-Json -InputObject $report -Depth 8
     $utf8NoBom = New-Object System.Text.UTF8Encoding $false
-    [System.IO.File]::WriteAllText($outputFullPath, $json + [Environment]::NewLine, $utf8NoBom)
+    # Stage beside the destination so the final path is never left half-written.
+    $temporaryOutputPath = Join-Path $outputDirectory (
+        [System.IO.Path]::GetFileName($outputFullPath) + "." +
+        [Guid]::NewGuid().ToString("N") + ".tmp"
+    )
+    try {
+        [System.IO.File]::WriteAllText($temporaryOutputPath, $json + [Environment]::NewLine, $utf8NoBom)
+        if (Test-Path -LiteralPath $outputFullPath -PathType Leaf) {
+            [System.IO.File]::Replace($temporaryOutputPath, $outputFullPath, $null)
+        } else {
+            [System.IO.File]::Move($temporaryOutputPath, $outputFullPath)
+        }
+    } finally {
+        if (Test-Path -LiteralPath $temporaryOutputPath -PathType Leaf) {
+            Remove-Item -LiteralPath $temporaryOutputPath -Force -ErrorAction SilentlyContinue
+        }
+    }
     Write-Host ("M10.4 preflight report written: " + $outputFullPath)
     Write-Host ("Overall status: " + $overall)
     Write-Host ("Manual evidence environment: " + $manualEvidenceEnvironment)
