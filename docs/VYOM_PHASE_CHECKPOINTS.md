@@ -447,3 +447,12 @@ This file is the hand-off record across conversations. The repository code and C
 - Added a focused M10.4 test step before the full pytest suite in GitHub Actions. A focused failure now stops before the longer full-suite and EXE build stages; the full suite remains required and has not been removed.
 - **M10.4 remains ACTIVE / BLOCKED** until the supported physical Windows PC runs an exact-HEAD package and supplies package-matched preflight, diagnostics and complete manual evidence for review. M10.5 and M10.6 remain NOT STARTED.
 - **Next single action:** validate the focused M10.4 tests and full exact-HEAD workflow, then use that exact artifact on the supported Windows PC and return the three M10.4 JSON reports.
+
+
+## M10.4 — Correct package-provenance diagnostic test facts (2026-12-03)
+
+- Live `updated` HEAD was `247919c19bc504417ec08f716582781e473fb0e8`; exact-SHA [Actions run #728](https://github.com/snchat78-svg/Vyom/actions/runs/47033244537) completed **FAILURE** at the new focused M10.4 step: **63 passed, 4 failed, 4 warnings, 24 subtests**. Syntax, core imports and voice imports passed. Full suite, benchmarks, EXE build and artifacts were correctly skipped after the focused gate failed.
+- All four failures had the same test-fixture cause: the mocked `_system_facts()` result in the package-provenance status test omitted required `python_implementation` and `python_version` fields read by `collect_automated_diagnostics()`. No runtime safety or package-matching failure was shown.
+- Corrected the fixture to provide the complete system-facts contract, including OS/version, architecture, Python implementation/version, frozen-executable flag and memory data. Runtime behavior is unchanged.
+- **M10.4 remains ACTIVE / BLOCKED** pending a new exact-SHA focused/full CI and fresh package-matched evidence from the supported physical Windows PC. M10.5 and M10.6 remain NOT STARTED.
+- **Next single action:** validate the corrected focused regression and full exact-HEAD workflow, then use only its exact package for target-device preflight and acceptance evidence.

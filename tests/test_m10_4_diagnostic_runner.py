@@ -344,6 +344,12 @@ def test_diagnostics_expose_package_provenance_as_an_automated_check(
         "_system_facts",
         lambda: {
             "os_name": "Linux",
+            "os_release": "test",
+            "os_version": "test",
+            "architecture": "x86_64",
+            "python_version": "3.11.0",
+            "python_implementation": "CPython",
+            "is_frozen_executable": False,
             "physical_memory_mb": {
                 "total_mb": 3500, "available_mb": 1800, "load_percent": None
             },
