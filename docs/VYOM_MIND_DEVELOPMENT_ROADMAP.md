@@ -588,3 +588,12 @@ The target-device manual collector now refuses to prompt for application accepta
 - The preceding voice-fix commit `98e3caba405047eb2a3bca89d48f115618fe5d2d` has exact-SHA workflow [#723](https://github.com/snchat78-svg/Vyom/actions/runs/46867961625) running; its outcome is superseded for final acceptance by the next exact-HEAD run after this follow-up. No result is claimed for this change until its own exact-SHA CI completes.
 - **M10.4 remains ACTIVE / BLOCKED** pending exact-SHA CI and fresh package-matched actual-device preflight, diagnostics and full manual evidence. M10.5 and M10.6 remain NOT STARTED.
 - **Next single action:** validate the combined exact-HEAD voice and provider-fallback changes on CI, then use its exact package on the supported Windows PC to test audible output, wake activation, recovery cancellation and actual app/file operations.
+
+
+## M10.4 — Make the eSpeak direct-process unit test platform-deterministic (2026-12-03; exact-SHA CI pending)
+
+- Live `updated` HEAD at start: `f271561b5cd6534c9d93c6b3b29cb288e985013a`; exact-SHA [Actions run #724](https://github.com/snchat78-svg/Vyom/actions/runs/46868782065) failed in the complete suite: **562 passed, 1 failed, 4 warnings, 54 subtests**. Syntax, core imports and voice imports passed; later benchmark/build/package steps were skipped.
+- The only failure was `tests/test_tts_voice_selection.py::test_local_espeak_fallback_uses_hindi_voice`. The test assumed the non-Windows direct eSpeak subprocess path, but the Windows runner correctly entered the safer WAV-render-and-play path; its fake subprocess returned `None` instead of WAV bytes. This was a platform-dependent test setup defect, not evidence to weaken the Windows WAV validation or SAPI fallback.
+- Fix: explicitly isolate that unit test to the non-Windows direct-process branch by replacing the module's OS-name view with `posix`. Dedicated Windows tests continue to cover valid WAV playback, invalid WAV rejection, and SAPI fallback after WAV playback failure. Runtime code and safety behavior are unchanged.
+- Focused and exact-HEAD full CI are pending for this correction. M10.4 remains **ACTIVE / BLOCKED** pending fresh package-matched preflight, diagnostics and complete reviewed evidence from the supported physical Windows PC. M10.5 and M10.6 remain NOT STARTED.
+- **Next single action:** verify the focused TTS tests and exact-HEAD Actions run for this test-only correction; if green, run that exact package on the supported Windows PC and return the three M10.4 JSON reports.
