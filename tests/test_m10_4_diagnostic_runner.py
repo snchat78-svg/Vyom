@@ -46,6 +46,7 @@ def test_automated_diagnostic_has_no_network_or_audio_capture_claims():
     assert "device" in facts
     assert "executable" in facts
     assert checks
+    assert any(check["id"] == "package_provenance" for check in checks)
     assert all(check["status"] in {"pass", "warn", "fail", "info"} for check in checks)
     microphone = next(check for check in checks if check["id"] == "microphone_device_enumeration")
     assert "recording" in microphone["detail"].lower() or microphone["status"] == "warn"
@@ -67,7 +68,8 @@ def test_run_diagnostics_saves_a_shareable_json_report(monkeypatch, tmp_path):
         "collect_automated_diagnostics",
         lambda: (
             {"device": {"os_name": "Windows", "physical_memory_mb": {"total_mb": 3500}},
-             "executable": {"file_name": "Vyom.exe", "sha256": "abc"}},
+             "executable": {"file_name": "Vyom.exe", "sha256": "abc"},
+             "package_provenance": {"status": "not_applicable", "reason": "test_source_mode"}},
             [{"id": "runtime", "status": "pass", "detail": "runtime available"}],
         ),
     )
@@ -182,7 +184,8 @@ def test_run_diagnostics_returns_failed_status_when_report_write_fails(
         diagnostic_runner,
         "collect_automated_diagnostics",
         lambda: (
-            {"device": {"os_name": "Windows"}, "executable": {"file_name": "Vyom.exe"}},
+            {"device": {"os_name": "Windows"}, "executable": {"file_name": "Vyom.exe"},
+             "package_provenance": {"status": "not_applicable", "reason": "test_source_mode"}},
             [{"id": "runtime", "status": "pass", "detail": "runtime available"}],
         ),
     )
@@ -210,7 +213,8 @@ def test_run_diagnostics_handles_report_serialization_failure_without_crashing(
         diagnostic_runner,
         "collect_automated_diagnostics",
         lambda: (
-            {"device": {"os_name": "Windows"}, "executable": {"file_name": "Vyom.exe"}},
+            {"device": {"os_name": "Windows"}, "executable": {"file_name": "Vyom.exe"},
+             "package_provenance": {"status": "not_applicable", "reason": "test_source_mode"}},
             [{"id": "runtime", "status": "pass", "detail": "runtime available"}],
         ),
     )
@@ -288,3 +292,80 @@ def test_package_provenance_reports_missing_manifest_without_guessing(monkeypatc
     result = diagnostic_runner._package_provenance({"sha256": "a" * 64})
     assert result["status"] == "unavailable"
     assert result["reason"] == "package_manifest_missing"
+
+
+@pytest.mark.parametrize(
+    ("schema_version", "workflow_run_id"),
+    [(True, 7), (1, "9" * 5000)],
+)
+def test_package_provenance_rejects_ambiguous_or_unbounded_manifest_metadata(
+    monkeypatch, tmp_path, schema_version, workflow_run_id
+):
+    import hashlib
+    executable = tmp_path / "Vyom.exe"
+    executable.write_bytes(b"exe bytes")
+    digest = hashlib.sha256(executable.read_bytes()).hexdigest()
+    manifest = {
+        "schema_version": schema_version,
+        "phase_id": "M10.4",
+        "source_commit": "c" * 40,
+        "workflow_run_id": workflow_run_id,
+        "exe_file": "Vyom.exe",
+        "exe_sha256": digest,
+    }
+    (tmp_path / "package_manifest.json").write_text(
+        json.dumps(manifest), encoding="utf-8"
+    )
+    monkeypatch.setattr(diagnostic_runner.sys, "frozen", True, raising=False)
+    monkeypatch.setattr(diagnostic_runner.sys, "executable", str(executable))
+    result = diagnostic_runner._package_provenance({"sha256": digest})
+    assert result["status"] == "unavailable"
+    assert result["reason"] == "package_manifest_metadata_invalid_or_exe_hash_unavailable"
+
+
+@pytest.mark.parametrize(
+    ("provenance", "expected_status"),
+    [
+        (
+            {"status": "matched", "source_commit": "d" * 40,
+             "workflow_run_id": 12345, "exe_sha256": "e" * 64},
+            "pass",
+        ),
+        ({"status": "not_applicable"}, "info"),
+        ({"status": "mismatch", "reason": "hash_mismatch"}, "fail"),
+        ({"status": "unavailable", "reason": "package_manifest_missing"}, "fail"),
+    ],
+)
+def test_diagnostics_expose_package_provenance_as_an_automated_check(
+    monkeypatch, provenance, expected_status
+):
+    monkeypatch.setattr(
+        diagnostic_runner,
+        "_system_facts",
+        lambda: {
+            "os_name": "Linux",
+            "physical_memory_mb": {
+                "total_mb": 3500, "available_mb": 1800, "load_percent": None
+            },
+        },
+    )
+    monkeypatch.setattr(diagnostic_runner, "_module_available", lambda _name: True)
+    monkeypatch.setattr(
+        diagnostic_runner, "_microphone_device_count", lambda: (1, None)
+    )
+    monkeypatch.setattr(diagnostic_runner, "_sapi_voice_count", lambda: None)
+    monkeypatch.setattr(
+        diagnostic_runner, "_package_provenance", lambda _executable: provenance
+    )
+    monkeypatch.setenv("VYOM_ALLOW_PAID_API", "false")
+
+    facts, checks = diagnostic_runner.collect_automated_diagnostics()
+    check = next(item for item in checks if item["id"] == "package_provenance")
+
+    assert facts["package_provenance"] == provenance
+    assert check["status"] == expected_status
+    if expected_status == "pass":
+        assert "unsigned" in check["detail"].lower()
+        assert "12345" in check["detail"]
+    elif expected_status == "fail":
+        assert "could not be verified" in check["detail"].lower()

@@ -183,12 +183,13 @@ def _package_provenance(executable_info: dict) -> dict:
     expected_hash = manifest.get("exe_sha256")
     actual_hash = executable_info.get("sha256")
     valid_metadata = (
-        manifest.get("schema_version") == 1
+        type(manifest.get("schema_version")) is int
+        and manifest.get("schema_version") == 1
         and manifest.get("phase_id") == "M10.4"
         and manifest.get("exe_file") == executable.name
         and isinstance(source_commit, str)
         and re.fullmatch(r"[0-9a-fA-F]{40}", source_commit) is not None
-        and str(workflow_run_id or "").isdigit()
+        and re.fullmatch(r"[0-9]{1,20}", str(workflow_run_id or "")) is not None
         and int(workflow_run_id) > 0
         and isinstance(expected_hash, str)
         and re.fullmatch(r"[0-9a-fA-F]{64}", expected_hash) is not None
@@ -305,6 +306,29 @@ def collect_automated_diagnostics() -> tuple[dict, list[dict]]:
         executable_info["hash_status"] = "unavailable"
 
     package_provenance = _package_provenance(executable_info)
+    provenance_status = package_provenance.get("status")
+    if provenance_status == "matched":
+        add(
+            "package_provenance",
+            "pass",
+            "Running EXE SHA-256 matches the adjacent M10.4 manifest for "
+            f"source commit {package_provenance['source_commit']} and "
+            f"workflow run {package_provenance['workflow_run_id']}; "
+            "the manifest is unsigned build metadata, not a digital signature.",
+        )
+    elif provenance_status == "not_applicable":
+        add(
+            "package_provenance",
+            "info",
+            "Source-mode execution has no packaged EXE manifest to validate.",
+        )
+    else:
+        reason = str(package_provenance.get("reason") or provenance_status or "unknown")[:120]
+        add(
+            "package_provenance",
+            "fail",
+            f"Packaged EXE provenance could not be verified ({reason}).",
+        )
     return {
         "device": device,
         "executable": executable_info,

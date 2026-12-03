@@ -436,3 +436,14 @@ This file is the hand-off record across conversations. The repository code and C
 - Added regressions for matching package, hash mismatch, missing manifest, and source-mode behavior. Focused tests and the new exact-HEAD CI are pending.
 - **M10.4 remains ACTIVE / BLOCKED** until the supported physical Windows PC runs the exact package and returns package-matched preflight, diagnostic and complete manual evidence for review. M10.5 and M10.6 remain NOT STARTED.
 - **Next single action:** validate these focused regressions and the exact-HEAD workflow, then run the exact artifact on the supported Windows PC and return the three M10.4 JSON reports.
+
+
+## M10.4 — Surface package provenance and fail fast on M10.4 regressions (2026-12-03)
+
+- Follow-up starts from live `updated` HEAD `3417d705b0a2c0b6c65cab35f3378897d2281087`. Exact-SHA [Actions run #727](https://github.com/snchat78-svg/Vyom/actions/runs/47032527975) was still running its full test suite when this follow-up was prepared; no pass/fail result is claimed for that SHA. The new push supersedes it under the workflow's newest-commit concurrency policy.
+- The one-click diagnostics now exposes package provenance as an explicit automated check as well as JSON metadata: `pass` only when the running EXE SHA-256 matches the adjacent package manifest, `info` for source-mode runs, and `fail` for missing, invalid, or mismatched packaged metadata. Matched status text explicitly says the manifest is unsigned and not a digital signature.
+- Hardened manifest parsing: schema version must be an actual integer (not Python's `true == 1` case), and workflow run IDs are bounded to 1–20 decimal digits before integer conversion. Malformed or oversized metadata returns an unavailable result instead of escaping into diagnostics.
+- Added regressions for ambiguous/oversized metadata and for the visible `pass/info/fail` diagnostic status. Updated report test fixtures to include the expanded diagnostics result contract.
+- Added a focused M10.4 test step before the full pytest suite in GitHub Actions. A focused failure now stops before the longer full-suite and EXE build stages; the full suite remains required and has not been removed.
+- **M10.4 remains ACTIVE / BLOCKED** until the supported physical Windows PC runs an exact-HEAD package and supplies package-matched preflight, diagnostics and complete manual evidence for review. M10.5 and M10.6 remain NOT STARTED.
+- **Next single action:** validate the focused M10.4 tests and full exact-HEAD workflow, then use that exact artifact on the supported Windows PC and return the three M10.4 JSON reports.

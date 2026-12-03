@@ -309,11 +309,25 @@ jobs:
 
 
       # ======================================================
-      # 10. COMPLETE PYTEST
+      # 10. FOCUSED M10.4 + COMPLETE PYTEST
       #
       # IMPORTANT:
       # EXE IS NOT CREATED IF ANY TEST FAILS.
       # ======================================================
+
+      - name: Run focused M10.4 regression tests
+        shell: powershell
+        run: |
+
+          python -m pytest -q             tests/test_m10_4_diagnostic_runner.py             tests/test_m10_4_semantic_diction_contract.py             tests/test_m10_4_voice_windows_log_fixes.py             tests/test_m10_4_windows_acceptance.py             tests/test_tts_voice_selection.py
+
+          if ($LASTEXITCODE -ne 0) {
+              Write-Error "Focused M10.4 regression tests failed. EXE build stopped."
+              exit 1
+          }
+
+          Write-Host "FOCUSED M10.4 REGRESSION TESTS PASSED."
+
 
       - name: Run Complete Test Suite
         shell: powershell
