@@ -51,14 +51,14 @@ _SECRET_PATTERNS = (
     re.compile(
         r"(?i)(password|passphrase|api[_ -]?key|access[_ -]?token|"
         r"refresh[_ -]?token|client[_ -]?secret|secret[_ -]?key|"
-        r"authorization)\\s*[:=]\\s*[^\\s,;]{4,}"
+        r"authorization)\s*[:=]\s*[^\s,;]{4,}"
     ),
-    re.compile(r"(?i)\\bbearer\\s+[A-Za-z0-9._~+/=-]{12,}"),
+    re.compile(r"(?i)\bbearer\s+[A-Za-z0-9._~+/=-]{12,}"),
     re.compile(r"-----BEGIN .*PRIVATE KEY-----"),
-    re.compile(r"(?i)\\bsk-[A-Za-z0-9]{16,}\\b"),
-    re.compile(r"\\bAKIA[0-9A-Z]{16}\\b"),
-    re.compile(r"\\bgh[pousr]_[A-Za-z0-9]{20,}\\b"),
-    re.compile(r"\\bxox[baprs]-[A-Za-z0-9-]{10,}\\b"),
+    re.compile(r"(?i)\bsk-[A-Za-z0-9]{16,}\b"),
+    re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
+    re.compile(r"\bgh[pousr]_[A-Za-z0-9]{20,}\b"),
+    re.compile(r"\bxox[baprs]-[A-Za-z0-9-]{10,}\b"),
 )
 
 
