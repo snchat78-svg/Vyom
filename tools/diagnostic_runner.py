@@ -49,9 +49,11 @@ MANUAL_CHECKS = (
 _VALID_STATUSES = {"pass", "fail", "block", "not_run"}
 _SECRET_PATTERNS = (
     re.compile(
-        r"(?i)(password|passphrase|api[_ -]?key|access[_ -]?token|"
-        r"refresh[_ -]?token|client[_ -]?secret|secret[_ -]?key|"
-        r"authorization)\s*[:=]\s*[^\s,;]{4,}"
+        r"""(?ix)["']?(password|passphrase|api[_ -]?key|access[_ -]?token|"""
+        r"""refresh[_ -]?token|client[_ -]?secret|secret[_ -]?key|"""
+        r"""private[_ -]?key|session[_ -]?token|oauth[_ -]?token|"""
+        r"""auth[_ -]?token|authorization)["']?\s*[:=]\s*["']?"""
+        r"""[^\s"' ,;}{]{4,}"""
     ),
     re.compile(r"(?i)\bbearer\s+[A-Za-z0-9._~+/=-]{12,}"),
     re.compile(r"-----BEGIN .*PRIVATE KEY-----"),

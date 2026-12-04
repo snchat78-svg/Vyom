@@ -657,3 +657,12 @@ The target-device manual collector now refuses to prompt for application accepta
 - This is a local-only privacy hardening change. It does not alter runtime action behavior, network access, screen observation, paid-provider settings or phase order.
 - M10.4 remains ACTIVE / BLOCKED: exact-package target-PC preflight and all ten manual acceptance observations still require user-device execution and review. M10.5 and M10.6 remain NOT STARTED.
 - **Next single action:** run the latest exact-HEAD package on the supported Windows PC and return its package-matched preflight, diagnostic and complete manual evidence JSON reports.
+
+## M10.4 — Structured diagnostic-note credential redaction (2026-12-04)
+
+- Starting from verified `updated` HEAD `7537a657a50fc01955bb65a8ebf5d75620591dbc`; exact-SHA Actions [run #737](https://github.com/snchat78-svg/Vyom/actions/runs/47262507001) passed **75 focused tests** and **588 complete-suite tests** (4 warnings, 24 / 54 subtests). Windows EXE verification, CI-host smoke, benchmark gates and target-package upload also passed.
+- The diagnostic evidence sanitizer now additionally covers quoted JSON/config values and fields such as `sessionToken`, `oauth_token`, `private_key` and quoted authorization values. Added six focused examples; full-note redaction remains fail-closed.
+- No runtime action, observer, network provider, audio path, paid API, or phase pointer was changed.
+- CI's package is not target-PC acceptance. M10.4 remains ACTIVE / BLOCKED until the supported Windows PC supplies one fresh package-matched preflight plus the complete ten-item manual evidence set with useful non-sensitive notes. M10.5 and M10.6 remain NOT STARTED.
+- To reduce repeat work, use one latest exact-SHA package and perform the diagnostic/preflight plus the manual checklist in a single coordinated device session; CI is checked from GitHub Actions and does not need a user-side rerun.
+- **Next single action:** complete that one package-matched Windows acceptance session and provide the three JSON evidence reports for review.

@@ -409,3 +409,20 @@ def test_manual_notes_redact_common_provider_and_platform_credentials(note):
     assert diagnostic_runner._safe_note(note) == (
         "[redacted: note matched a credential-like pattern]"
     )
+
+@pytest.mark.parametrize(
+    "note",
+    [
+        '"api_key": "json-api-key-example-123"',
+        '{"access_token":"json-access-token-example"}',
+        "'refresh_token' : 'yaml-secret-value'",
+        '"sessionToken": "session-token-example-123"',
+        '"authorization": "Basic encoded-credential-value"',
+        'export PRIVATE_KEY="private-key-value-123"',
+    ],
+)
+def test_manual_notes_redact_quoted_json_and_config_credentials(note):
+    assert diagnostic_runner._safe_note(note) == (
+        "[redacted: note matched a credential-like pattern]"
+    )
+
