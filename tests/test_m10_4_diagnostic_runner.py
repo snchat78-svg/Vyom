@@ -391,3 +391,21 @@ def test_diagnostics_expose_package_provenance_as_an_automated_check(
         assert "12345" in check["detail"]
     elif expected_status == "fail":
         assert "could not be verified" in check["detail"].lower()
+
+
+@pytest.mark.parametrize(
+    "note",
+    [
+        "access_token=example-token-value",
+        "refresh-token: example-refresh-value",
+        "client_secret = example-client-secret",
+        "Authorization: Bearer abcdefghijklmnopqrstuvwxyz123456",
+        "AKIA1234567890ABCDEF",
+        "ghp_abcdefghijklmnopqrstuvwxyz123456",
+        "xoxb-1234567890-abcdefghij",
+    ],
+)
+def test_manual_notes_redact_common_provider_and_platform_credentials(note):
+    assert diagnostic_runner._safe_note(note) == (
+        "[redacted: note matched a credential-like pattern]"
+    )
