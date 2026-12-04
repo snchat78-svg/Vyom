@@ -648,3 +648,12 @@ The target-device manual collector now refuses to prompt for application accepta
 - Hindi eSpeak WAV playback still fails on the device with a duration-validation error; Windows SAPI call completion is not proof of audible Hindi output. The duration guard is intentionally unchanged until a measured WAV duration and physical playback result are available.
 - **M10.4 remains ACTIVE / BLOCKED** until this exact new package passes CI and the supported physical Windows PC supplies the fresh package-matched preflight, diagnostics and full manual evidence. M10.5 and M10.6 remain NOT STARTED.
 - **Next single action:** validate this exact-HEAD recovery/knowledge regression set in CI, then test the resulting package on the Windows PC: nahin hua hai must clear only the stale no-plan marker, Notepad/Chrome must execute as fresh commands, and the capital question must produce a visible and audible cited reply.
+
+
+## M10.4 — Broaden diagnostic-note credential redaction (2026-12-04)
+
+- Hardened the local manual-evidence note sanitizer to redact common access/refresh tokens, client and secret keys, authorization headers, bearer credentials, AWS access-key IDs, GitHub token prefixes and Slack token prefixes in addition to the existing password/API-key/private-key patterns.
+- Redaction remains fail-closed for the entire note; no credential value is copied into the JSON evidence report. Added parameterized regressions for each newly covered credential family.
+- This is a local-only privacy hardening change. It does not alter runtime action behavior, network access, screen observation, paid-provider settings or phase order.
+- M10.4 remains ACTIVE / BLOCKED: exact-package target-PC preflight and all ten manual acceptance observations still require user-device execution and review. M10.5 and M10.6 remain NOT STARTED.
+- **Next single action:** run the latest exact-HEAD package on the supported Windows PC and return its package-matched preflight, diagnostic and complete manual evidence JSON reports.
