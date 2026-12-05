@@ -561,3 +561,13 @@ This is the authoritative phase register for continuing work across chats. Read 
 - **M10.4 remains ACTIVE / BLOCKED.** The older submitted target-device report still records 2 PASS / 7 FAIL and incomplete failure notes. The fresh package-matched preflight and all ten manual observations from the supported Windows PC remain outstanding. M10.5 and M10.6 remain NOT STARTED.
 - The GitHub workflow is responsible for CI/build validation; the user does not need to rerun CI manually. The target-device work should be one coordinated acceptance session using one exact-SHA package and the one-pass collector, not repeated ad-hoc launches.
 - **Next single action:** use the newest successful exact-SHA target-device package for one Windows acceptance session and return its matching preflight, diagnostic and complete manual-evidence JSON reports.
+
+
+## M10.4 — Align PowerShell manual-note redaction with diagnostic privacy controls (2026-12-05)
+
+- Live starting branch updated HEAD: fe775eae92fbc02b5448947a90d69774ad4d6d9e. Its exact-SHA [Actions run #738](https://github.com/snchat78-svg/Vyom/actions/runs/47264310632) completed successfully; all listed build, focused-test, full-suite, benchmark, EXE verification, CI-host smoke and artifact-upload steps passed. The run has no failed job steps. Its success is CI evidence only, not target-PC acceptance.
+- Found a remaining privacy gap: the Python diagnostic runner redacted quoted JSON/config credentials and common cloud/source-control token families, while the interactive PowerShell acceptance collector still used a narrower inline expression. A user-entered manual note could therefore be copied into the evidence JSON without matching the stronger Python rules.
+- Replaced that narrow check with a bounded case-insensitive pattern covering quoted/unquoted credential assignments, session/OAuth/auth tokens, private keys, Basic/Bearer authorization, AWS access-key IDs, GitHub token prefixes and Slack token prefixes. A match still replaces the entire note; a redacted or empty note cannot retain a pass/fail/block result.
+- Added a focused static regression that guards the PowerShell collector's pattern families and fail-closed result handling. No runtime screen capture, action execution, provider/network behavior or paid API setting changed.
+- M10.4 remains ACTIVE / BLOCKED pending a fresh package-matched preflight and complete manual evidence from the supported physical Windows PC. M10.5 and M10.6 remain NOT STARTED.
+- Next single action: validate this exact commit in GitHub Actions, then run its target-device package once on the supported Windows PC and return the matching preflight, diagnostic and ten-item manual evidence reports.

@@ -147,3 +147,26 @@ def test_m10_4_report_is_staged_and_committed_atomically():
     assert "[System.IO.File]::Move($temporaryOutputPath, $outputFullPath)" in output_writer
     assert "finally {" in output_writer
     assert "Remove-Item -LiteralPath $temporaryOutputPath -Force -ErrorAction SilentlyContinue" in output_writer
+
+
+def test_m10_4_powershell_collector_redacts_quoted_and_platform_credentials():
+    pattern_line = next(
+        line for line in SCRIPT.splitlines()
+        if "$credentialNotePattern =" in line
+    )
+    for token_family in (
+        "passphrase",
+        "access[_ -]?token",
+        "refresh[_ -]?token",
+        "session[_ -]?token",
+        "oauth[_ -]?token",
+        "private[_ -]?key",
+        "authorization",
+        "AKIA",
+        "gh[pousr]_",
+        "xox[baprs]-",
+    ):
+        assert token_family in pattern_line
+    assert "if ($enteredNote -match $credentialNotePattern)" in SCRIPT
+    assert '[redacted: note matched a credential-like pattern]' in SCRIPT
+    assert '([string]::IsNullOrWhiteSpace($enteredNote) -or $noteWasRedacted)' in SCRIPT
