@@ -170,3 +170,13 @@ def test_m10_4_powershell_collector_redacts_quoted_and_platform_credentials():
     assert "if ($enteredNote -match $credentialNotePattern)" in SCRIPT
     assert '[redacted: note matched a credential-like pattern]' in SCRIPT
     assert '([string]::IsNullOrWhiteSpace($enteredNote) -or $noteWasRedacted)' in SCRIPT
+
+
+def test_m10_4_powershell_redaction_covers_quoted_values_with_spaces():
+    pattern_line = next(
+        line for line in SCRIPT.splitlines()
+        if "$credentialNotePattern =" in line
+    )
+    assert '""[^""]{4,}""' in pattern_line
+    assert "''[^'']{4,}''" in pattern_line
+    assert "noteWasRedacted" in SCRIPT
