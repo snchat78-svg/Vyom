@@ -177,8 +177,8 @@ def test_m10_4_powershell_redaction_covers_quoted_values_with_spaces():
         line for line in SCRIPT.splitlines()
         if "$credentialNotePattern =" in line
     )
-    assert '""[^""]{4,}""' in pattern_line
-    assert "''[^'']{4,}''" in pattern_line
+    assert '""[^""]{1,}""' in pattern_line
+    assert "''[^'']{1,}''" in pattern_line
     assert "noteWasRedacted" in SCRIPT
 
 def test_m10_4_credential_assignment_redaction_covers_short_values():
