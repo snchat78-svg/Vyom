@@ -426,3 +426,17 @@ def test_manual_notes_redact_quoted_json_and_config_credentials(note):
         "[redacted: note matched a credential-like pattern]"
     )
 
+
+
+@pytest.mark.parametrize(
+    "note",
+    [
+        '"password": "my multi word password phrase"',
+        "'client_secret' = 'a secret phrase with spaces'",
+        '{"refresh_token": "refresh value contains spaces"}',
+    ],
+)
+def test_manual_notes_redact_quoted_credentials_with_spaces(note):
+    assert diagnostic_runner._safe_note(note) == (
+        "[redacted: note matched a credential-like pattern]"
+    )
