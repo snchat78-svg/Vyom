@@ -341,7 +341,7 @@ if ($CollectManualEvidence) {
                 $enteredNote = $enteredNote.Substring(0, 240)
             }
             $noteWasRedacted = $false
-            $credentialNotePattern = '(?i)(["'']?(password|passphrase|api[_ -]?key|access[_ -]?token|refresh[_ -]?token|client[_ -]?secret|secret[_ -]?key|private[_ -]?key|session[_ -]?token|oauth[_ -]?token|auth[_ -]?token|authorization)["'']?\s*[:=]\s*["'']?[^\s"'',;}{]{4,}|bearer\s+[A-Za-z0-9._~+/=-]{12,}|-----BEGIN .*PRIVATE KEY-----|sk-[A-Za-z0-9]{16,}|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{20,}|xox[baprs]-[A-Za-z0-9-]{10,})'
+            $credentialNotePattern = '(?i)((["'']?(password|passphrase|api[_ -]?key|access[_ -]?token|refresh[_ -]?token|client[_ -]?secret|secret[_ -]?key|private[_ -]?key|session[_ -]?token|oauth[_ -]?token|auth[_ -]?token|authorization)["'']?\s*[:=]\s*(?:""[^""]{4,}""|''[^'']{4,}''|[^\s""'',;}{]{4,}))|bearer\s+[A-Za-z0-9._~+/=-]{12,}|-----BEGIN .*PRIVATE KEY-----|sk-[A-Za-z0-9]{16,}|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{20,}|xox[baprs]-[A-Za-z0-9-]{10,})'
             if ($enteredNote -match $credentialNotePattern) {
                 $enteredNote = "[redacted: note matched a credential-like pattern]"
                 $noteWasRedacted = $true
