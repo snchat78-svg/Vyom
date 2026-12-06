@@ -59,25 +59,27 @@ the Windows playback-device Test action. Do not mark audio as passed merely
 because a playback API returned successfully; the user must actually hear it.
 
 STEP 4 — RUN VYOM'S ONE-CLICK SELF-TEST
-At the Vyom prompt, type diagnostics (or 3) and press Enter. The diagnostic
-checks core module availability, OS version, RAM, voice/UI dependencies,
-microphone device listing, registered Windows SAPI voices, and the paid-provider
-override. It then guides you through the same ten M10.4 manual checks. Blank
-or invalid statuses remain not_run. A pass/fail/block also requires a short,
-non-sensitive observation; a blank, whitespace-only, or credential-redacted
-note downgrades the result to not_run. The JSON report is saved under
-Documents\\VyomDiagnostics (or the Windows temporary folder if Documents is
-not writable). Attach that JSON report for review. It contains no audio
-recording, transcript, API key, or document data.
+At the Vyom prompt, type diagnostics (or 3) and press Enter. This runs only
+read-only automated checks: core module availability, OS version, RAM,
+voice/UI dependencies, microphone device listing, registered Windows SAPI
+voices, the paid-provider override, and package provenance. It makes no network
+request and does not prompt for any manual acceptance item.
 
-The one-click diagnostic does not launch other applications, click controls,
-change settings, install anything, or make network requests. It cannot
-independently prove audible Hindi speech, recognition quality, UI grounding,
-or task success. Those observations remain user-entered and require review.
+The timestamped JSON report is saved under Documents\VyomDiagnostics (or
+the Windows temporary folder if Documents is not writable). It explicitly
+records manual_evidence_status as not_collected and names the PowerShell
+collector as the single owner of manual acceptance. Attach this diagnostic
+report for review; it contains no audio recording, transcript, API key, or
+document data.
 
-STEP 5 — ONLY IF THE OS IS SUPPORTED, COLLECT THE POWERSHELL ACCEPTANCE REPORT
-After the first report confirms a supported OS and the EXE starts/exits
-successfully, run:
+The diagnostic does not launch other applications, click controls, change
+settings, install anything, or make network requests. It cannot independently
+prove audible Hindi speech, recognition quality, UI grounding, or task success.
+
+STEP 5 — ONLY IF THE PREFLIGHT IS SUPPORTED AND CLEAN-EXIT PASSED, COLLECT THE
+SINGLE POWERSHELL MANUAL ACCEPTANCE REPORT
+Run the following command once. This is the only step that asks the ten manual
+acceptance questions:
 
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\vyom_windows_acceptance.ps1 -ExePath .\Vyom.exe -OutputPath .\M10_4_target_device_evidence.json -AttemptLaunchSmokeTest -CollectManualEvidence -RequirePackageManifest
 
@@ -94,11 +96,12 @@ the result is saved as not_run. Credential-like notes are redacted and cannot
 support a pass/fail/block result. Do not enter passwords, API keys, private
 transcripts, clipboard content, or personal file contents.
 
-STEP 6 — RETURN THE REPORTS
-Attach M10_4_preflight.json, the generated Vyom_Diagnostic_*.json, and, if collected,
-M10_4_target_device_evidence.json
-in the Vyom project chat so the evidence can be reviewed. These are
-user-entered reports and are not independently verified until reviewed.
+STEP 6 — RETURN THE THREE REPORTS
+Attach M10_4_preflight.json, the generated Vyom_Diagnostic_*.json, and
+M10_4_target_device_evidence.json in the Vyom project chat so the evidence can
+be reviewed. The diagnostic report contains automated checks only. The manual
+statuses and notes in the PowerShell report are user-entered and are not
+independently verified until reviewed.
 Do not edit not_run entries to pass.
 
 The actual target-device gate remains open until supported-device evidence is

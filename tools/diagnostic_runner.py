@@ -1,6 +1,8 @@
-"""Low-resource, local-only M10.4 diagnostics for Vyom.
+"""Low-resource, local-only M10.4 automated diagnostics for Vyom.
 
-Read-only environment checks plus user-entered acceptance observations.
+This runner performs read-only environment checks and never prompts for
+application acceptance. The package-matched PowerShell collector is the single
+owner of target-device manual evidence.
 No app launching, clicking, audio recording, setting changes, package installs,
 model downloads, or network requests are performed.
 """
@@ -12,7 +14,6 @@ import importlib.util
 import json
 import os
 import platform
-import re
 import sys
 import tempfile
 from datetime import datetime, timezone
@@ -21,54 +22,6 @@ from typing import Callable, Optional
 
 
 MAX_PACKAGE_MANIFEST_BYTES = 16 * 1024
-
-
-MANUAL_CHECKS = (
-    ("screen_observation", "Read-only screen/UI observation",
-     "Verify Vyom identifies the active window and visible controls without clicking."),
-    ("typed_startup_and_exit", "Typed startup and exit",
-     "Launch Vyom normally, send a harmless typed greeting, then exit gracefully."),
-    ("hindi_and_hinglish_text", "Hindi and Hinglish text",
-     "Try Hindi, Roman Hindi, and Hinglish commands/replies; note incorrect meaning."),
-    ("microphone_stt_and_tts", "Microphone, STT, and audible TTS",
-     "Speak a short command and confirm both recognition and audible speech output."),
-    ("ui_grounding", "UI target grounding",
-     "Check that ambiguous targets are clarified and the correct window/control is identified."),
-    ("multi_step_dependencies", "Multi-step dependencies",
-     "Try a harmless two-step task; dependent work must wait for its prerequisite."),
-    ("postcondition_verification", "Postcondition verification",
-     "Check that Vyom reports success only after the expected visible change is observed."),
-    ("provider_outage_unknown_answer", "Offline factual answer",
-     "Only when safe, test an unavailable-network factual lookup; Vyom must say unknown, not guess."),
-    ("memory_consent_and_opt_out", "Memory consent and opt-out",
-     "Check that consent starts off and opting out immediately blocks memory use."),
-    ("low_memory_stability", "Low-memory stability",
-     "Observe responsiveness and crashes during normal use on this actual PC."),
-)
-
-_VALID_STATUSES = {"pass", "fail", "block", "not_run"}
-_SECRET_PATTERNS = (
-    re.compile(
-        r"""(?ix)["']?(password|passphrase|api[_ -]?key|access[_ -]?token|"""
-        r"""refresh[_ -]?token|client[_ -]?secret|secret[_ -]?key|"""
-        r"""private[_ -]?key|session[_ -]?token|oauth[_ -]?token|"""
-        r"""auth[_ -]?token|authorization)["']?\s*[:=]\s*"""
-        r"""(?:"[^"]{1,}"|'[^']{1,}'|[^\s"',;}{]{1,})"""
-    ),
-    re.compile(r"(?i)\bbearer\s+[A-Za-z0-9._~+/=-]{12,}"),
-    re.compile(r"-----BEGIN .*PRIVATE KEY-----"),
-    re.compile(r"(?i)\bsk-[A-Za-z0-9]{16,}\b"),
-    re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
-    re.compile(r"\bgh[pousr]_[A-Za-z0-9]{20,}\b"),
-    re.compile(r"\bxox[baprs]-[A-Za-z0-9-]{10,}\b"),
-)
-
-
-def _safe_note(value: str) -> str:
-    note = " ".join(str(value or "").replace("\r", " ").replace("\n", " ").split())
-    if any(pattern.search(note) for pattern in _SECRET_PATTERNS):
-        return "[redacted: note matched a credential-like pattern]"
-    return note[:240]
 
 
 def _module_available(module_name: str) -> bool:
@@ -354,43 +307,6 @@ def collect_automated_diagnostics() -> tuple[dict, list[dict]]:
     }, checks
 
 
-def _collect_manual_acceptance(input_func: Callable[[str], str]) -> list[dict]:
-    evidence = []
-    for check_id, title, instruction in MANUAL_CHECKS:
-        try:
-            status_text = input_func(
-                f"\n[{check_id}] {title}\n{instruction}\n"
-                "Status [pass/fail/block/not_run; Enter=not_run]: "
-            )
-        except (EOFError, KeyboardInterrupt):
-            status_text = ""
-        status = str(status_text or "").strip().lower()
-        if status not in _VALID_STATUSES:
-            status = "not_run"
-        try:
-            note_text = input_func(
-                "Short non-sensitive observation (required for pass/fail/block): "
-            )
-        except (EOFError, KeyboardInterrupt):
-            note_text = ""
-        note = _safe_note(note_text)
-        if status in {"pass", "fail", "block"} and (
-            not note or note.startswith("[redacted:")
-        ):
-            status = "not_run"
-            note = (
-                "Result not recorded: a short, usable non-sensitive observation "
-                "is required for pass/fail/block."
-            )
-        evidence.append({
-            "id": check_id,
-            "status": status,
-            "note": note,
-            "user_entered_not_independently_verified": True,
-        })
-    return evidence
-
-
 def _report_directory() -> Optional[Path]:
     candidates = [
         Path.home() / "Documents" / "VyomDiagnostics",
@@ -458,28 +374,26 @@ def _write_report_atomically(report_path: Path, report: dict) -> None:
 
 
 def run_diagnostics(
-    input_func: Optional[Callable[[str], str]] = None,
     output_func: Callable[[str], None] = print,
 ) -> dict:
-    input_func = input_func or input
+    """Run read-only diagnostics without collecting manual acceptance answers."""
     output_func("\n===================================")
     output_func(" VYOM — ONE-CLICK DIAGNOSTICS")
     output_func("===================================")
-    output_func("Read-only automated checks; no network, app launching, clicking, or audio recording.")
+    output_func(
+        "Read-only automated checks; no network, app launching, clicking, "
+        "or audio recording."
+    )
 
     facts, checks = collect_automated_diagnostics()
     for check in checks:
         output_func(f"[{check['status'].upper()}] {check['id']}: {check['detail']}")
 
-    output_func("\nNow record only the manual checks you actually performed.")
     output_func(
-        "Use pass, fail, block, or not_run. A pass/fail/block also needs a short "
-        "non-sensitive observation; otherwise it remains not_run."
+        "\nManual acceptance is not collected here. "
+        "Use the package-matched PowerShell collector once."
     )
-    manual = _collect_manual_acceptance(input_func)
-    statuses = [item["status"] for item in manual]
-    counts = {status: statuses.count(status) for status in sorted(_VALID_STATUSES)}
-
+    manual_counts = {"pass": 0, "fail": 0, "block": 0, "not_run": 0}
     report = {
         "schema_version": 1,
         "phase_id": "M10.4",
@@ -489,10 +403,13 @@ def run_diagnostics(
         "executable": facts["executable"],
         "package_provenance": facts["package_provenance"],
         "automated_checks": checks,
-        "manual_acceptance": manual,
-        "manual_status_counts": counts,
+        "manual_evidence_status": "not_collected",
+        "manual_evidence_collector": "vyom_windows_acceptance.ps1",
+        "manual_acceptance": [],
+        "manual_status_counts": manual_counts,
         "limitations": [
-            "This report does not independently verify user-entered manual observations.",
+            "Manual acceptance is intentionally collected once by the package-matched PowerShell collector after a successful target-device preflight and clean-exit smoke.",
+            "The PowerShell manual report contains user-entered observations and is not independently verified by the collector.",
             "Microphone enumeration does not test actual recording, recognition accuracy, or speech quality.",
             "Registered SAPI voices do not prove audible playback or Hindi-language support.",
             "Screen, UI grounding, multi-step, verification, offline-answer, memory, and stability checks require real-device manual testing.",
@@ -517,7 +434,9 @@ def run_diagnostics(
         report["report_write_status"] = "failed"
         output_func("\n[FAIL] Could not save the diagnostic report.")
         return report
-    output_func("\nManual summary: " + ", ".join(f"{key}={value}" for key, value in counts.items()))
+    output_func(
+        "\nManual evidence: not collected here; use the PowerShell target-device collector."
+    )
     output_func(f"Report saved: {report_path}")
-    output_func("Share this JSON report for review; do not edit not_run entries to pass.")
+    output_func("Share this JSON report for review; do not edit acceptance results.")
     return report

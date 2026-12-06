@@ -199,3 +199,11 @@ For the next package-matched physical-device run, include these focused checks b
 4. After the lock is resolved, retest `Chrome kholo`, `Google Chrome kholo`, `Calculator kholo`, and one existing file/folder task. Verify the target window actually appears and record the observed result; never mark the action successful from the speech transcript alone.
 
 The Windows Hindi eSpeak WAV route now returns a failure when playback fails, allowing the existing Windows SAPI backup to speak rather than treating a direct eSpeak process exit as proof of audible output. If Hindi SAPI is absent, the backup may use the currently selected Windows voice and its Hindi pronunciation may be limited. Physical audibility still requires the user's report.
+
+## M10.4 — Single owner for target-device manual acceptance (2026-12-06)
+
+- Review of the packaged workflow found that the Python \`diagnostics\` command and the PowerShell target-device collector both prompted for the same ten manual observations. This duplicated work and allowed two independent reports to contain conflicting user-entered statuses.
+- The Python diagnostic runner is now automated/read-only only. Its JSON records \`manual_evidence_status: "not_collected"\`, an empty \`manual_acceptance\` array, and the PowerShell collector's filename. It must not ask the user to enter any application acceptance result.
+- The package-matched PowerShell collector is the **only** owner of the ten manual checks. It continues to require supported OS, exact package-manifest hash match, and successful harmless launch/clean-exit smoke before prompting. Its note redaction and fail-closed PASS/FAIL/BLOCK-to-NOT_RUN rules remain unchanged.
+- Run the diagnostics command once, then run the PowerShell manual collector once after preflight. This produces one automated diagnostic report and one manual-evidence report without repeating the same application tests.
+- This is an M10.4 evidence workflow correction, not a phase exit. M10.4 remains ACTIVE/BLOCKED pending the supported physical Windows PC's fresh package-matched preflight, diagnostic, and complete reviewed ten-item manual evidence. M10.5 and M10.6 remain NOT STARTED.

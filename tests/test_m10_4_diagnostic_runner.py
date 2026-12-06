@@ -7,40 +7,6 @@ import pytest
 from tools import diagnostic_runner
 
 
-def test_manual_checklist_matches_the_ten_target_device_acceptance_gates():
-    ids = [item[0] for item in diagnostic_runner.MANUAL_CHECKS]
-    assert ids == [
-        "screen_observation",
-        "typed_startup_and_exit",
-        "hindi_and_hinglish_text",
-        "microphone_stt_and_tts",
-        "ui_grounding",
-        "multi_step_dependencies",
-        "postcondition_verification",
-        "provider_outage_unknown_answer",
-        "memory_consent_and_opt_out",
-        "low_memory_stability",
-    ]
-
-
-def test_blank_and_invalid_manual_statuses_remain_not_run():
-    answers = iter(["", "", "complete", "", "fail", "a harmless note"])
-    evidence = diagnostic_runner._collect_manual_acceptance(lambda _prompt: next(answers, ""))
-    assert evidence[0]["status"] == "not_run"
-    assert evidence[1]["status"] == "not_run"
-    assert evidence[2]["status"] == "fail"
-    assert evidence[2]["note"] == "a harmless note"
-    assert all(item["user_entered_not_independently_verified"] is True for item in evidence)
-
-
-def test_manual_notes_are_bounded_and_credential_like_values_are_redacted():
-    assert diagnostic_runner._safe_note("api_key=not-a-real-key") == (
-        "[redacted: note matched a credential-like pattern]"
-    )
-    assert len(diagnostic_runner._safe_note("x" * 500)) == 240
-    assert "\n" not in diagnostic_runner._safe_note("line one\nline two")
-
-
 def test_automated_diagnostic_has_no_network_or_audio_capture_claims():
     facts, checks = diagnostic_runner.collect_automated_diagnostics()
     assert "device" in facts
@@ -52,11 +18,12 @@ def test_automated_diagnostic_has_no_network_or_audio_capture_claims():
     assert "recording" in microphone["detail"].lower() or microphone["status"] == "warn"
 
 
-def test_runner_uses_the_m10_4_checklist_and_explicit_limitations():
+def test_runner_uses_single_owner_manual_evidence_and_explicit_limitations():
     source = Path(diagnostic_runner.__file__).read_text(encoding="utf-8")
     assert "one_click_diagnostics_not_release_acceptance" in source
     assert "No network requests" in source
-    assert "does not independently verify user-entered manual observations" in source
+    assert "Manual acceptance is not collected here" in source
+    assert "vyom_windows_acceptance.ps1" in source
     assert "M10.4 release acceptance" in source
 
 
@@ -74,47 +41,30 @@ def test_run_diagnostics_saves_a_shareable_json_report(monkeypatch, tmp_path):
         ),
     )
     monkeypatch.setattr(diagnostic_runner, "_report_directory", lambda: tmp_path)
+    monkeypatch.setattr(
+        "builtins.input",
+        lambda *_args, **_kwargs: pytest.fail(
+            "diagnostics must not prompt for manual acceptance"
+        ),
+    )
     result = diagnostic_runner.run_diagnostics(
-        input_func=lambda _prompt: "",
         output_func=lambda _message: None,
     )
     files = list(tmp_path.glob("Vyom_Diagnostic_*.json"))
     assert len(files) == 1
     saved = json.loads(files[0].read_text(encoding="utf-8"))
     assert saved["report_type"] == "one_click_diagnostics_not_release_acceptance"
-    assert len(saved["manual_acceptance"]) == 10
-    assert all(item["status"] == "not_run" for item in saved["manual_acceptance"])
-    assert result["manual_status_counts"]["not_run"] == 10
+    assert saved["manual_evidence_status"] == "not_collected"
+    assert saved["manual_evidence_collector"] == "vyom_windows_acceptance.ps1"
+    assert saved["manual_acceptance"] == []
+    assert result["manual_status_counts"] == {
+        "pass": 0, "fail": 0, "block": 0, "not_run": 0
+    }
     assert len(files[0].stem.rsplit("_", 1)[-1]) == 6
     assert files[0].read_text(encoding="utf-8").endswith("\n")
     assert list(tmp_path.glob(".*.tmp")) == []
     assert saved["report_write_status"] == "saved"
     assert result["report_write_status"] == "saved"
-
-
-def test_manual_pass_fail_and_block_require_a_usable_non_sensitive_note():
-    answers = iter([
-        "pass", "   ",
-        "fail", "",
-        "block", "api_key=not-a-real-secret",
-        "pass", "Observed the correct foreground window and title.",
-    ])
-    prompts = []
-
-    def answer(prompt):
-        prompts.append(prompt)
-        return next(answers, "")
-
-    evidence = diagnostic_runner._collect_manual_acceptance(answer)
-
-    for item in evidence[:3]:
-        assert item["status"] == "not_run"
-        assert "required for pass/fail/block" in item["note"]
-
-    assert evidence[3]["status"] == "pass"
-    assert evidence[3]["note"] == "Observed the correct foreground window and title."
-    assert any("required for pass/fail/block" in prompt for prompt in prompts)
-
 
 
 def test_report_directory_probe_does_not_overwrite_a_preexisting_user_file(
@@ -197,7 +147,6 @@ def test_run_diagnostics_returns_failed_status_when_report_write_fails(
     monkeypatch.setattr(diagnostic_runner, "_write_report_atomically", fail_write)
     messages = []
     result = diagnostic_runner.run_diagnostics(
-        input_func=lambda _prompt: "",
         output_func=messages.append,
     )
 
@@ -228,7 +177,6 @@ def test_run_diagnostics_handles_report_serialization_failure_without_crashing(
     )
     messages = []
     result = diagnostic_runner.run_diagnostics(
-        input_func=lambda _prompt: "",
         output_func=messages.append,
     )
 
@@ -391,76 +339,3 @@ def test_diagnostics_expose_package_provenance_as_an_automated_check(
         assert "12345" in check["detail"]
     elif expected_status == "fail":
         assert "could not be verified" in check["detail"].lower()
-
-
-@pytest.mark.parametrize(
-    "note",
-    [
-        "access_token=example-token-value",
-        "refresh-token: example-refresh-value",
-        "client_secret = example-client-secret",
-        "Authorization: Bearer abcdefghijklmnopqrstuvwxyz123456",
-        "AKIA1234567890ABCDEF",
-        "ghp_abcdefghijklmnopqrstuvwxyz123456",
-        "xoxb-1234567890-abcdefghij",
-    ],
-)
-def test_manual_notes_redact_common_provider_and_platform_credentials(note):
-    assert diagnostic_runner._safe_note(note) == (
-        "[redacted: note matched a credential-like pattern]"
-    )
-
-@pytest.mark.parametrize(
-    "note",
-    [
-        '"api_key": "json-api-key-example-123"',
-        '{"access_token":"json-access-token-example"}',
-        "'refresh_token' : 'yaml-secret-value'",
-        '"sessionToken": "session-token-example-123"',
-        '"authorization": "Basic encoded-credential-value"',
-        'export PRIVATE_KEY="private-key-value-123"',
-    ],
-)
-def test_manual_notes_redact_quoted_json_and_config_credentials(note):
-    assert diagnostic_runner._safe_note(note) == (
-        "[redacted: note matched a credential-like pattern]"
-    )
-
-
-
-@pytest.mark.parametrize(
-    "note",
-    [
-        '"password": "my multi word password phrase"',
-        "'client_secret' = 'a secret phrase with spaces'",
-        '{"refresh_token": "refresh value contains spaces"}',
-    ],
-)
-def test_manual_notes_redact_quoted_credentials_with_spaces(note):
-    assert diagnostic_runner._safe_note(note) == (
-        "[redacted: note matched a credential-like pattern]"
-    )
-
-@pytest.mark.parametrize(
-    "note",
-    [
-        "password=x",
-        "api_key=xy",
-        "'client_secret': 'z'",
-        '{"refresh_token":"ab"}',
-    ],
-)
-def test_manual_notes_redact_short_credential_values(note):
-    assert diagnostic_runner._safe_note(note) == (
-        "[redacted: note matched a credential-like pattern]"
-    )
-
-
-def test_manual_pass_with_a_short_credential_note_is_downgraded_to_not_run():
-    answers = iter(["pass", "password=x"])
-    evidence = diagnostic_runner._collect_manual_acceptance(
-        lambda _prompt: next(answers, "")
-    )
-    assert evidence[0]["status"] == "not_run"
-    assert "required for pass/fail/block" in evidence[0]["note"]
-

@@ -697,3 +697,13 @@ The target-device manual collector now refuses to prompt for application accepta
 - **M10.4 remains ACTIVE / BLOCKED** until the supported Windows PC returns a fresh package-matched preflight, diagnostic and complete ten-item manual evidence set and those reports are reviewed. M10.5 and M10.6 remain NOT STARTED.
 - **Next single action:** after the new exact-SHA run succeeds, perform one acceptance session with its target-device package and return the three matching JSON reports.
 
+## M10.4 — Single-owner device acceptance workflow (2026-12-06)
+
+- Baseline before this change: exact-HEAD [Actions #748](https://github.com/snchat78-svg/Vyom/actions/runs/47638279154) succeeded for \`a627f5f88d645f43fd3dce75d3a418154f698d97\`: 92 focused tests, 605 full-suite tests, 4 warnings, 24 / 54 subtests; M10.3 synthetic gate 22/22; EXE verification and target package uploads passed.
+- Found duplicated manual evidence collection: \`tools/diagnostic_runner.py\` and \`tools/vyom_windows_acceptance.ps1\` each prompted for the same ten checks. This introduced unnecessary repeated work and the possibility of conflicting manual status reports.
+- Changed the Python diagnostics command to read-only automated checks only. It never prompts for manual acceptance and its report explicitly records \`manual_evidence_status=not_collected\`, an empty manual list, zero manual counts, and the PowerShell collector identity.
+- The existing PowerShell target-device collector remains the only interactive evidence owner. Its package/hash, supported OS and harmless launch/exit requirements, 240-character note bound, credential redaction, and fail-closed status behavior remain in force.
+- Added regression coverage for a no-input diagnostics run and the JSON report contract; updated the packaged instructions and acceptance documentation.
+- New code/test exact-SHA CI is pending. Target-PC evidence is still outstanding; M10.4 stays ACTIVE/BLOCKED and M10.5/M10.6 stay NOT STARTED.
+- **Next single action:** run the exact new package on the supported Windows PC once and return its preflight, diagnostics and single PowerShell manual-evidence JSON reports.
+
