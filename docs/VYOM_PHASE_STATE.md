@@ -571,3 +571,12 @@ This is the authoritative phase register for continuing work across chats. Read 
 - Added a focused static regression that guards the PowerShell collector's pattern families and fail-closed result handling. No runtime screen capture, action execution, provider/network behavior or paid API setting changed.
 - M10.4 remains ACTIVE / BLOCKED pending a fresh package-matched preflight and complete manual evidence from the supported physical Windows PC. M10.5 and M10.6 remain NOT STARTED.
 - Next single action: validate this exact commit in GitHub Actions, then run its target-device package once on the supported Windows PC and return the matching preflight, diagnostic and ten-item manual evidence reports.
+
+
+## M10.4 — Redact quoted multi-word credentials in acceptance notes (2026-12-06)
+
+- Extended the PowerShell target-device collector and Python diagnostic-note sanitizer so quoted credential values containing spaces are treated as sensitive and the complete note is replaced, rather than allowing a multi-word secret to evade a token-without-spaces matcher.
+- Added focused regressions for quoted JSON/YAML-style multi-word password, client-secret and refresh-token values, plus a collector contract check for both quote styles. No runtime action, screen observer, network provider, paid API setting or phase transition changed.
+- Exact-HEAD focused/full CI is pending for this change; no test or build result is claimed yet.
+- M10.4 remains ACTIVE / BLOCKED until the exact new package receives fresh package-matched preflight and complete ten-item manual evidence from the supported physical Windows PC, and those reports are reviewed. M10.5 and M10.6 remain NOT STARTED.
+- **Next single action:** after exact-SHA CI succeeds, run that exact target-device package once and return its matching preflight, diagnostic and ten-item manual-evidence JSON reports.
