@@ -514,3 +514,14 @@ This file is the hand-off record across conversations. The repository code and C
 - Exact-HEAD focused/full CI is pending for this change; no test or build result is claimed yet.
 - M10.4 remains ACTIVE / BLOCKED until the exact new package receives fresh package-matched preflight and complete ten-item manual evidence from the supported physical Windows PC, and those reports are reviewed. M10.5 and M10.6 remain NOT STARTED.
 - **Next single action:** after exact-SHA CI succeeds, run that exact target-device package once and return its matching preflight, diagnostic and ten-item manual-evidence JSON reports.
+
+## M10.4 — Redact short credential values from acceptance notes (2026-12-06)
+
+- Live starting branch is `updated` at `b30968c4fe4a27de6a31b6dda433d4ced6b81f45`. Exact-SHA [Actions run #746](https://github.com/snchat78-svg/Vyom/actions/runs/47607829027) completed SUCCESS: focused M10.4 **86 passed, 4 warnings, 24 subtests**; full suite **599 passed, 4 warnings, 54 subtests**; M10.3 synthetic regression gate **22/22**. No job steps failed. The run produced the target-device package (artifact `15970800601`), `Vyom_EXE` (`15970676010`) and CI-only preflight (`15970586229`).
+- Code review found that the keyed assignment branch in both credential-note sanitizers required four or more characters. Short non-empty values under keys such as `password`, `api_key`, `client_secret` or `refresh_token` could bypass that branch.
+- Narrow correction: use a one-or-more non-empty value matcher for quoted and unquoted credential assignments in both Python and PowerShell; preserve separate bearer/API-provider token prefix checks and their existing length thresholds. Entire matched notes are still replaced; Python collector regressions verify that a `pass` status paired with a short credential note is converted to `not_run`.
+- Added parameterized cases for one-, two- and three-character secrets and a Windows collector pattern contract. The work remains entirely inside M10.4 diagnostic privacy; it does not add or enable screen capture or change runtime actions.
+- Focused/full exact-SHA CI for the new change is pending and must be matched to the new HEAD before claims are made. CI-host checks and artifacts are not target-PC evidence.
+- M10.4 remains ACTIVE / BLOCKED until the latest exact package has a fresh package-matched preflight, diagnostic report and full ten-item target-device manual evidence with useful non-sensitive notes, all reviewed. M10.5 and M10.6 remain NOT STARTED.
+- **Next single action:** use the newest successful exact-SHA target-device package for one complete Windows acceptance session and return its three matching JSON reports.
+

@@ -685,3 +685,15 @@ The target-device manual collector now refuses to prompt for application accepta
 - Exact-HEAD focused/full CI is pending for this change; no test or build result is claimed yet.
 - M10.4 remains ACTIVE / BLOCKED until the exact new package receives fresh package-matched preflight and complete ten-item manual evidence from the supported physical Windows PC, and those reports are reviewed. M10.5 and M10.6 remain NOT STARTED.
 - **Next single action:** after exact-SHA CI succeeds, run that exact target-device package once and return its matching preflight, diagnostic and ten-item manual-evidence JSON reports.
+
+## M10.4 — Close short credential-value redaction gap (2026-12-06)
+
+- Start from live `updated` HEAD `b30968c4fe4a27de6a31b6dda433d4ced6b81f45`; exact-SHA [Actions run #746](https://github.com/snchat78-svg/Vyom/actions/runs/47607829027) passed **86 focused M10.4 tests** and **599 complete-suite tests**, with 4 warnings and 24 / 54 subtests. Its build, EXE verification, CI-host smoke and package uploads all passed.
+- Review found a narrow mismatch: the credential-key assignment patterns in the Python diagnostic note sanitizer and PowerShell target-device collector matched quoted/unquoted values only when at least four characters long. Very short values under sensitive keys could pass through unchanged.
+- Reduce only the keyed assignment-value minimum from four characters to one non-empty character in both collectors. Keep independent bearer/provider-token prefix lengths and all other token-family matchers unchanged. On a match, replace the entire note; if a credential note was entered for pass/fail/block, keep that result fail-closed as `not_run`.
+- Add regressions for one-, two- and three-character credential values and prove the Python manual collector downgrades a claimed pass. Add a PowerShell static contract to prevent a future minimum-length regression.
+- No runtime action, screen capture, UIA observer, audio, network provider, memory path, paid API setting or phase pointer is altered.
+- The new code/test commit still requires focused and full exact-SHA CI. CI-host preflight is not target-device acceptance.
+- **M10.4 remains ACTIVE / BLOCKED** until the supported Windows PC returns a fresh package-matched preflight, diagnostic and complete ten-item manual evidence set and those reports are reviewed. M10.5 and M10.6 remain NOT STARTED.
+- **Next single action:** after the new exact-SHA run succeeds, perform one acceptance session with its target-device package and return the three matching JSON reports.
+

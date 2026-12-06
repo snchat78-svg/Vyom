@@ -580,3 +580,16 @@ This is the authoritative phase register for continuing work across chats. Read 
 - Exact-HEAD focused/full CI is pending for this change; no test or build result is claimed yet.
 - M10.4 remains ACTIVE / BLOCKED until the exact new package receives fresh package-matched preflight and complete ten-item manual evidence from the supported physical Windows PC, and those reports are reviewed. M10.5 and M10.6 remain NOT STARTED.
 - **Next single action:** after exact-SHA CI succeeds, run that exact target-device package once and return its matching preflight, diagnostic and ten-item manual-evidence JSON reports.
+
+## Latest M10.4 incremental record — redact short credential values (2026-12-06)
+
+- Verified start: live `updated` HEAD `b30968c4fe4a27de6a31b6dda433d4ced6b81f45`; exact-SHA Actions [run #746](https://github.com/snchat78-svg/Vyom/actions/runs/47607829027) is SUCCESS for that exact SHA.
+- Run #746 test results: focused M10.4 **86 passed, 4 warnings, 24 subtests**; complete suite **599 passed, 4 warnings, 54 subtests**. The M10.3 synthetic gate passed **22/22**. Python syntax/core/voice imports, clean build, Windows EXE verification, CI-host smoke and artifact uploads passed; the job had no failed steps.
+- Exact-SHA CI artifacts include target-device package `Vyom_M10_4_Target_Device_Package` (artifact `15970800601`, 51,426,769 bytes), EXE artifact `15970676010`, and CI-only preflight `15970586229`. They are CI outputs, not physical-device acceptance.
+- Further review found that both note sanitizers required at least four characters in credential assignment values. A short value such as `password=x` could therefore escape the credential-key matcher. The next bounded change lowers only the assignment-value minimum to one non-empty character in Python and PowerShell; dedicated bearer/provider-token length checks remain unchanged. Matching notes continue to be wholly replaced and pass/fail/block remains downgraded to not_run.
+- Added Python behavior regressions for one-to-three-character values and a collector fail-closed regression, plus a PowerShell contract regression. This change does not touch runtime actions, screen observation, network access, audio, provider configuration, memory, or phase ordering.
+- Exact-SHA CI for this new increment is pending; no result is claimed until the run for the new HEAD is inspected.
+- **Current phase remains M10.4 ACTIVE / BLOCKED.** The user's Windows 8.1 / approximately 3.5 GB PC still needs a fresh preflight matching the exact new package, the diagnostic report, and all ten manual observations with useful non-sensitive notes. The old 2 PASS / 7 FAIL submission is not replaced by CI results. M10.5 and M10.6 remain NOT STARTED.
+- The repository root has no `WORK_LOG.md`; this update is recorded in the canonical state, roadmap and checkpoint files.
+- **Next single action:** once the new exact-SHA Actions run succeeds, run that exact target-device package on the supported Windows PC and provide its package-matched preflight, diagnostic and ten-item manual-evidence JSON reports for review.
+

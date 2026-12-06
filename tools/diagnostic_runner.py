@@ -53,7 +53,7 @@ _SECRET_PATTERNS = (
         r"""refresh[_ -]?token|client[_ -]?secret|secret[_ -]?key|"""
         r"""private[_ -]?key|session[_ -]?token|oauth[_ -]?token|"""
         r"""auth[_ -]?token|authorization)["']?\s*[:=]\s*"""
-        r"""(?:"[^"]{4,}"|'[^']{4,}'|[^\s"',;}{]{4,})"""
+        r"""(?:"[^"]{1,}"|'[^']{1,}'|[^\s"',;}{]{1,})"""
     ),
     re.compile(r"(?i)\bbearer\s+[A-Za-z0-9._~+/=-]{12,}"),
     re.compile(r"-----BEGIN .*PRIVATE KEY-----"),

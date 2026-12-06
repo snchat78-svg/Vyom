@@ -440,3 +440,27 @@ def test_manual_notes_redact_quoted_credentials_with_spaces(note):
     assert diagnostic_runner._safe_note(note) == (
         "[redacted: note matched a credential-like pattern]"
     )
+
+@pytest.mark.parametrize(
+    "note",
+    [
+        "password=x",
+        "api_key=xy",
+        "'client_secret': 'z'",
+        '{"refresh_token":"ab"}',
+    ],
+)
+def test_manual_notes_redact_short_credential_values(note):
+    assert diagnostic_runner._safe_note(note) == (
+        "[redacted: note matched a credential-like pattern]"
+    )
+
+
+def test_manual_pass_with_a_short_credential_note_is_downgraded_to_not_run():
+    answers = iter(["pass", "password=x"])
+    evidence = diagnostic_runner._collect_manual_acceptance(
+        lambda _prompt: next(answers, "")
+    )
+    assert evidence[0]["status"] == "not_run"
+    assert "required for pass/fail/block" in evidence[0]["note"]
+
