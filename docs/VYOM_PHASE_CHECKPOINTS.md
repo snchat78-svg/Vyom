@@ -536,3 +536,11 @@ This file is the hand-off record across conversations. The repository code and C
 - **M10.4 remains ACTIVE / BLOCKED** until fresh package-matched preflight, automated diagnostic and the one complete ten-item manual evidence report from the supported physical Windows PC are returned and reviewed. The old 2 PASS / 7 FAIL report remains unresolved. M10.5 and M10.6 remain NOT STARTED.
 - **Next single action:** after the new exact-SHA workflow succeeds, run its target-device package once on the supported Windows PC and return the three matching JSON reports.
 
+
+
+## M10.4 — Restore provenance validator import (2026-12-09)
+- Live start: `updated` HEAD `1481e9cfd97dab6f0d40e51b767e2fdb5b8a4fd2`. Exact-SHA Actions [run #749](https://github.com/snchat78-svg/Vyom/actions/runs/47641328421) failed at focused tests: **64 passed, 3 failed, 4 warnings, 24 subtests passed**. All three failures were `NameError: re is not defined` in `_package_provenance`; complete suite and build stages were skipped.
+- Root cause: M10.4 single-owner diagnostics cleanup removed the `re` import even though package-manifest validation still uses `re.fullmatch` for commit SHA, run ID and executable hash. This is a dependency regression, not a reason to weaken validation.
+- Restore the standard-library import in `tools/diagnostic_runner.py`. No validation expression, safety gate, package trust claim, runtime action, observer, paid-provider setting or phase pointer changes.
+- Exact-SHA CI for the correction remains pending; no new test count or artifact is claimed. Physical target-PC acceptance remains outstanding; old 2 PASS / 7 FAIL evidence remains unresolved. M10.4 ACTIVE/BLOCKED; M10.5/M10.6 NOT STARTED.
+- Next single action: inspect the new exact-SHA Actions run and its focused/full test results.

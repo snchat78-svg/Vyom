@@ -608,3 +608,11 @@ This is the authoritative phase register for continuing work across chats. Read 
 - **M10.4 remains ACTIVE / BLOCKED** until fresh package-matched preflight, automated diagnostic and the one complete ten-item manual evidence report from the supported physical Windows PC are returned and reviewed. The old 2 PASS / 7 FAIL report remains unresolved. M10.5 and M10.6 remain NOT STARTED.
 - **Next single action:** after the new exact-SHA workflow succeeds, run its target-device package once on the supported Windows PC and return the three matching JSON reports.
 
+
+
+## Latest exact-HEAD CI finding — 2026-12-09
+- Live `updated` HEAD at inspection: `1481e9cfd97dab6f0d40e51b767e2fdb5b8a4fd2`; exact push workflow [run #749](https://github.com/snchat78-svg/Vyom/actions/runs/47641328421) failed in focused M10.4 tests.
+- Failure: removing the diagnostics module's manual-note sanitizer also removed its `re` import, while the same module's package-provenance validator still calls `re.fullmatch`. Three provenance tests failed with `NameError: name 're' is not defined`; 64 focused tests passed, 4 warnings and 24 subtests passed. Full suite/build stages were skipped by workflow fail-fast.
+- Narrow correction restores the standard-library import only; no validation rule or runtime behavior is relaxed. New exact-SHA CI is required before acceptance claims.
+- M10.4 remains ACTIVE/BLOCKED pending exact-package physical Windows preflight and complete ten-item manual evidence. M10.5/M10.6 remain NOT STARTED.
+- Next single action: validate the import correction on its exact SHA in Actions.

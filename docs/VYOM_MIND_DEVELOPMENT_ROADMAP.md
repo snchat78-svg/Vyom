@@ -707,3 +707,9 @@ The target-device manual collector now refuses to prompt for application accepta
 - New code/test exact-SHA CI is pending. Target-PC evidence is still outstanding; M10.4 stays ACTIVE/BLOCKED and M10.5/M10.6 stay NOT STARTED.
 - **Next single action:** run the exact new package on the supported Windows PC once and return its preflight, diagnostics and single PowerShell manual-evidence JSON reports.
 
+
+
+## M10.4 maintenance — restore provenance validator dependency (2026-12-09)
+- The exact-HEAD run #749 failed three focused provenance tests because `tools/diagnostic_runner.py` still uses `re.fullmatch` to validate source commit, workflow run ID and executable SHA-256, but the import was removed during the manual-evidence ownership cleanup.
+- Restore only the standard-library `re` import. Preserve all strict metadata validation and fail-closed behavior; add no new observer or runtime capability.
+- M10.4 remains ACTIVE/BLOCKED pending exact-SHA CI and physical-device acceptance. M10.5 and M10.6 remain NOT STARTED.
