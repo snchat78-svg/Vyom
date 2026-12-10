@@ -117,6 +117,16 @@ def _system_facts() -> dict:
     }
 
 
+def _unique_manifest_object(pairs: list[tuple[str, object]]) -> dict:
+    """Reject duplicate JSON keys instead of silently accepting the last value."""
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("duplicate_package_manifest_key")
+        result[key] = value
+    return result
+
+
 def _package_provenance(executable_info: dict) -> dict:
     """Check the adjacent M10.4 package manifest against the running EXE.
 
@@ -142,7 +152,9 @@ def _package_provenance(executable_info: dict) -> dict:
         if len(manifest_bytes) > MAX_PACKAGE_MANIFEST_BYTES:
             result["reason"] = "package_manifest_too_large"
             return result
-        manifest = json.loads(manifest_bytes.decode("utf-8"))
+        manifest = json.loads(
+            manifest_bytes.decode("utf-8"), object_pairs_hook=_unique_manifest_object
+        )
     except (OSError, UnicodeError, json.JSONDecodeError):
         result["reason"] = "package_manifest_unreadable_or_invalid_json"
         return result

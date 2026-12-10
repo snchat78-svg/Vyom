@@ -339,3 +339,26 @@ def test_diagnostics_expose_package_provenance_as_an_automated_check(
         assert "12345" in check["detail"]
     elif expected_status == "fail":
         assert "could not be verified" in check["detail"].lower()
+
+
+
+def test_package_provenance_rejects_duplicate_manifest_keys(monkeypatch, tmp_path):
+    import hashlib
+    executable = tmp_path / "Vyom.exe"
+    executable.write_bytes(b"exe bytes")
+    digest = hashlib.sha256(executable.read_bytes()).hexdigest()
+    manifest = (
+        '{"schema_version":1,"schema_version":1,"phase_id":"M10.4",'
+        '"source_commit":"' + "a" * 40 + '","workflow_run_id":7,'
+        '"exe_file":"Vyom.exe","exe_sha256":"' + digest + '"}'
+    )
+    (tmp_path / "package_manifest.json").write_text(manifest, encoding="utf-8")
+    monkeypatch.setattr(diagnostic_runner.sys, "frozen", True, raising=False)
+    monkeypatch.setattr(diagnostic_runner.sys, "executable", str(executable))
+
+    result = diagnostic_runner._package_provenance({"sha256": digest})
+
+    assert result["status"] == "unavailable"
+    assert result["reason"] == "package_manifest_unreadable_or_invalid_json"
+    assert "source_commit" not in result
+    assert "exe_sha256" not in result

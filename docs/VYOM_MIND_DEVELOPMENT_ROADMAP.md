@@ -713,3 +713,13 @@ The target-device manual collector now refuses to prompt for application accepta
 - The exact-HEAD run #749 failed three focused provenance tests because `tools/diagnostic_runner.py` still uses `re.fullmatch` to validate source commit, workflow run ID and executable SHA-256, but the import was removed during the manual-evidence ownership cleanup.
 - Restore only the standard-library `re` import. Preserve all strict metadata validation and fail-closed behavior; add no new observer or runtime capability.
 - M10.4 remains ACTIVE/BLOCKED pending exact-SHA CI and physical-device acceptance. M10.5 and M10.6 remain NOT STARTED.
+
+
+## M10.4 — Reject duplicate package-manifest keys (2026-12-10)
+
+- Starting `updated` HEAD: `6df88a338aa2b827a5af8e60d86afd0e3ff22622`. Exact-SHA Actions [run #750](https://github.com/snchat78-svg/Vyom/actions/runs/48224390995) succeeded: focused M10.4 **67 passed, 4 warnings, 24 subtests**; complete suite **580 passed, 4 warnings, 54 subtests**; M10.2 benchmark **15/15**; M10.3 threshold gate passed; EXE verification, CI-host smoke and package uploads passed. CI-host preflight is not target-device acceptance.
+- Review found that Python JSON decoding silently accepts duplicate object keys and keeps the last value. An ambiguous adjacent package manifest could therefore be interpreted differently by another tool.
+- Add an `object_pairs_hook` that rejects duplicate keys at every JSON object depth. The existing provenance handler reports the manifest as unavailable/invalid JSON; no metadata is trusted and no validation is weakened.
+- Add a focused regression with a duplicate `schema_version` key and a valid executable hash to prove the manifest fails closed. No runtime action, screen observer, network behavior, paid-provider setting or phase pointer changes.
+- Exact-SHA CI for this new work unit is pending. Physical Windows acceptance remains outstanding; old 2 PASS / 7 FAIL evidence is unresolved. M10.4 ACTIVE/BLOCKED; M10.5 and M10.6 NOT STARTED.
+- **Next single action:** inspect the exact-SHA CI for this commit, then use its matching package for the single supported-Windows acceptance session.
