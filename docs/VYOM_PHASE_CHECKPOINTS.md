@@ -554,3 +554,9 @@ This file is the hand-off record across conversations. The repository code and C
 - Add a focused regression with a duplicate `schema_version` key and a valid executable hash to prove the manifest fails closed. No runtime action, screen observer, network behavior, paid-provider setting or phase pointer changes.
 - Exact-SHA CI for this new work unit is pending. Physical Windows acceptance remains outstanding; old 2 PASS / 7 FAIL evidence is unresolved. M10.4 ACTIVE/BLOCKED; M10.5 and M10.6 NOT STARTED.
 - **Next single action:** inspect the exact-SHA CI for this commit, then use its matching package for the single supported-Windows acceptance session.
+
+
+## M10.4 — Treat duplicate manifest keys as invalid package metadata (2026-12-11)
+- Starting `updated` HEAD: `0be27a42af68abcbd439ba171ea35bb04b8224e4`. Exact-SHA [Actions run #751](https://github.com/snchat78-svg/Vyom/actions/runs/48465821900) failed in focused M10.4: **67 passed, 1 failed, 4 warnings, 24 subtests**. Failure: duplicate-key `ValueError` escaped `_package_provenance`; subsequent full suite, benchmarks, EXE and uploads were skipped.
+- Bounded fix: catch parser `ValueError` alongside malformed-JSON/IO decoding errors, preserving the `unavailable` fail-closed result and existing regression assertions. No safety validation was relaxed.
+- New exact-SHA CI pending. Physical-device package-matched preflight and all ten manual checks remain outstanding; M10.4 ACTIVE/BLOCKED, M10.5/M10.6 NOT STARTED.

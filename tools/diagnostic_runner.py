@@ -155,7 +155,7 @@ def _package_provenance(executable_info: dict) -> dict:
         manifest = json.loads(
             manifest_bytes.decode("utf-8"), object_pairs_hook=_unique_manifest_object
         )
-    except (OSError, UnicodeError, json.JSONDecodeError):
+    except (OSError, UnicodeError, json.JSONDecodeError, ValueError):
         result["reason"] = "package_manifest_unreadable_or_invalid_json"
         return result
     if not isinstance(manifest, dict):

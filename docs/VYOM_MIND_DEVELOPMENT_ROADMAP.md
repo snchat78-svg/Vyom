@@ -723,3 +723,9 @@ The target-device manual collector now refuses to prompt for application accepta
 - Add a focused regression with a duplicate `schema_version` key and a valid executable hash to prove the manifest fails closed. No runtime action, screen observer, network behavior, paid-provider setting or phase pointer changes.
 - Exact-SHA CI for this new work unit is pending. Physical Windows acceptance remains outstanding; old 2 PASS / 7 FAIL evidence is unresolved. M10.4 ACTIVE/BLOCKED; M10.5 and M10.6 NOT STARTED.
 - **Next single action:** inspect the exact-SHA CI for this commit, then use its matching package for the single supported-Windows acceptance session.
+
+
+## M10.4 — Treat duplicate manifest keys as invalid package metadata (2026-12-11)
+- `_package_provenance` now catches the deliberate duplicate-key `ValueError` from `object_pairs_hook` and reports malformed manifests as unavailable instead of allowing diagnostics to crash. The focused regression test already verifies fail-closed status and that manifest fields are not exposed.
+- Run #751 on starting SHA `0be27a42af68abcbd439ba171ea35bb04b8224e4` exposed this exception-boundary gap: 67 passed, 1 failed, 4 warnings, 24 subtests. The full suite and build were skipped as designed. The correction requires a new exact-SHA workflow before acceptance.
+- M10.4 remains ACTIVE/BLOCKED pending exact-package Windows preflight and complete ten-item manual evidence; M10.5/M10.6 remain NOT STARTED.

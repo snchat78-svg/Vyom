@@ -626,3 +626,9 @@ This is the authoritative phase register for continuing work across chats. Read 
 - Add a focused regression with a duplicate `schema_version` key and a valid executable hash to prove the manifest fails closed. No runtime action, screen observer, network behavior, paid-provider setting or phase pointer changes.
 - Exact-SHA CI for this new work unit is pending. Physical Windows acceptance remains outstanding; old 2 PASS / 7 FAIL evidence is unresolved. M10.4 ACTIVE/BLOCKED; M10.5 and M10.6 NOT STARTED.
 - **Next single action:** inspect the exact-SHA CI for this commit, then use its matching package for the single supported-Windows acceptance session.
+
+
+## M10.4 — Treat duplicate manifest keys as invalid package metadata (2026-12-11)
+- Live `updated` HEAD `0be27a42af68abcbd439ba171ea35bb04b8224e4`; exact-SHA [Actions run #751](https://github.com/snchat78-svg/Vyom/actions/runs/48465821900) failed at the focused M10.4 gate: **67 passed, 1 failed, 4 warnings, 24 subtests**. The duplicate-key guard raised `ValueError`, but `_package_provenance` did not convert that parser rejection into its documented fail-closed `unavailable` result. Full suite, benchmarks, EXE build and artifacts were skipped by the focused gate.
+- Corrected only the parser exception boundary: duplicate keys now produce `status=unavailable` and `reason=package_manifest_unreadable_or_invalid_json`; validation rules remain strict. Existing regression `test_package_provenance_rejects_duplicate_manifest_keys` covers the expected result.
+- Exact-SHA CI for this correction is pending. Physical Windows acceptance remains outstanding; the earlier 2 PASS / 7 FAIL evidence is unresolved. M10.4 ACTIVE/BLOCKED; M10.5 and M10.6 NOT STARTED.
