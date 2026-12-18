@@ -632,3 +632,12 @@ This is the authoritative phase register for continuing work across chats. Read 
 - Live `updated` HEAD `0be27a42af68abcbd439ba171ea35bb04b8224e4`; exact-SHA [Actions run #751](https://github.com/snchat78-svg/Vyom/actions/runs/48465821900) failed at the focused M10.4 gate: **67 passed, 1 failed, 4 warnings, 24 subtests**. The duplicate-key guard raised `ValueError`, but `_package_provenance` did not convert that parser rejection into its documented fail-closed `unavailable` result. Full suite, benchmarks, EXE build and artifacts were skipped by the focused gate.
 - Corrected only the parser exception boundary: duplicate keys now produce `status=unavailable` and `reason=package_manifest_unreadable_or_invalid_json`; validation rules remain strict. Existing regression `test_package_provenance_rejects_duplicate_manifest_keys` covers the expected result.
 - Exact-SHA CI for this correction is pending. Physical Windows acceptance remains outstanding; the earlier 2 PASS / 7 FAIL evidence is unresolved. M10.4 ACTIVE/BLOCKED; M10.5 and M10.6 NOT STARTED.
+
+
+## M10.4 — Reject duplicate keys in the Windows PowerShell package collector (2026-12-18)
+
+- Audit of the exact-SHA #752 package found a parser-consistency gap: Python diagnostics reject duplicate JSON object keys, but Windows PowerShell's `ConvertFrom-Json` can retain a duplicate property value. The manual acceptance collector could therefore mark a manifest verified even when Python diagnostics would reject the same package metadata.
+- Added a bounded, string-aware JSON token scan to the existing PowerShell collector. It tracks property names separately for each object scope, decodes escaped property-name strings, and rejects a repeated key before `ConvertFrom-Json` is allowed to produce package identity fields. Case-sensitive JSON property names remain distinct.
+- Added a focused static contract regression proving the duplicate-key guard runs before manifest conversion. This is a fail-closed M10.4 package-evidence consistency fix; no runtime action, screen observer, audio, network, or paid-provider behavior changed.
+- Exact-SHA CI and Windows PowerShell 3 execution validation are pending. M10.4 remains ACTIVE/BLOCKED until a fresh package-matched preflight and all ten target-device manual checks are reviewed. M10.5 and M10.6 remain NOT STARTED.
+- **Next single action:** validate this commit on its exact-SHA Windows Actions run, including the focused collector contract test, before using its package for the physical-device acceptance session.

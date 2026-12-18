@@ -17,6 +17,62 @@ $osCaption = "unknown"
 $osBuild = "unknown"
 $osSupported = $false
 $memoryMb = $null
+
+function Test-JsonHasDuplicateObjectKeys {
+    param([string]$JsonText)
+
+    # PowerShell 3's ConvertFrom-Json accepts duplicate object properties and
+    # keeps one value. Scan JSON string tokens first so package identity cannot
+    # depend on which duplicate a parser happens to retain.
+    $objectKeyScopes = New-Object System.Collections.ArrayList
+    $index = 0
+    while ($index -lt $JsonText.Length) {
+        $character = $JsonText[$index]
+        if ($character -eq '"') {
+            $tokenStart = $index
+            $index++
+            $escaped = $false
+            while ($index -lt $JsonText.Length) {
+                $current = $JsonText[$index]
+                if ($escaped) {
+                    $escaped = $false
+                } elseif ($current -eq '\') {
+                    $escaped = $true
+                } elseif ($current -eq '"') {
+                    break
+                }
+                $index++
+            }
+            if ($index -ge $JsonText.Length) { return $false }
+
+            $token = $JsonText.Substring($tokenStart, $index - $tokenStart + 1)
+            $next = $index + 1
+            while ($next -lt $JsonText.Length -and [char]::IsWhiteSpace($JsonText[$next])) {
+                $next++
+            }
+            if ($next -lt $JsonText.Length -and $JsonText[$next] -eq ':' -and $objectKeyScopes.Count -gt 0) {
+                try {
+                    $key = [string](ConvertFrom-Json -InputObject $token -ErrorAction Stop)
+                } catch {
+                    return $false
+                }
+                $scope = $objectKeyScopes[$objectKeyScopes.Count - 1]
+                if (-not $scope.Add($key)) { return $true }
+            }
+            $index++
+            continue
+        }
+        if ($character -eq '{') {
+            $scope = New-Object 'System.Collections.Generic.HashSet[string]'
+            [void]$objectKeyScopes.Add($scope)
+        } elseif ($character -eq '}' -and $objectKeyScopes.Count -gt 0) {
+            $objectKeyScopes.RemoveAt($objectKeyScopes.Count - 1)
+        }
+        $index++
+    }
+    return $false
+}
+
 if ([Environment]::Is64BitOperatingSystem) { $architecture = "x64" } else { $architecture = "x86" }
 
 try {
@@ -120,7 +176,11 @@ $packageManifestExpectedHash = $null
 $packageManifestPath = Join-Path (Split-Path -Parent $MyInvocation.MyCommand.Path) "package_manifest.json"
 if (Test-Path -LiteralPath $packageManifestPath -PathType Leaf) {
     try {
-        $manifest = Get-Content -LiteralPath $packageManifestPath -Raw | ConvertFrom-Json
+        $manifestJson = Get-Content -LiteralPath $packageManifestPath -Raw
+        if (Test-JsonHasDuplicateObjectKeys -JsonText $manifestJson) {
+            throw "duplicate_package_manifest_key"
+        }
+        $manifest = ConvertFrom-Json -InputObject $manifestJson
         $packageManifestSourceCommit = [string]$manifest.source_commit
         $packageManifestRunId = [string]$manifest.workflow_run_id
         $packageManifestExpectedHash = [string]$manifest.exe_sha256

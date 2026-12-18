@@ -190,3 +190,15 @@ def test_m10_4_credential_assignment_redaction_covers_short_values():
     assert pattern.count("{1,}") == 3
     assert "{4,}" not in pattern
 
+
+
+def test_m10_4_powershell_manifest_rejects_duplicate_json_keys_before_conversion():
+    assert "function Test-JsonHasDuplicateObjectKeys" in SCRIPT
+    assert "System.Collections.Generic.HashSet[string]" in SCRIPT
+    assert "ConvertFrom-Json -InputObject $token" in SCRIPT
+    duplicate_guard = "if (Test-JsonHasDuplicateObjectKeys -JsonText $manifestJson)"
+    assert duplicate_guard in SCRIPT
+    assert SCRIPT.index(duplicate_guard) < SCRIPT.index(
+        "ConvertFrom-Json -InputObject $manifestJson"
+    )
+    assert 'throw "duplicate_package_manifest_key"' in SCRIPT
